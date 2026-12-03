@@ -63,7 +63,7 @@ class Playlist {
 	 */
 	public static function video_payload( $video_id ) {
 		$video_id = (int) $video_id;
-		if ( get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE ) {
+		if ( get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE || ! Helper::can_view_item( $video_id ) ) {
 			return null;
 		}
 		// Playlist members do not route through Shortcode::resolved_config(), so
@@ -88,7 +88,7 @@ class Playlist {
 	public function render( $atts ) {
 		$atts        = shortcode_atts( [ 'id' => 0 ], $atts, self::TAG );
 		$playlist_id = (int) $atts['id'];
-		if ( ! $playlist_id || get_post_type( $playlist_id ) !== self::POST_TYPE ) {
+		if ( ! $playlist_id || get_post_type( $playlist_id ) !== self::POST_TYPE || ! Helper::can_view_item( $playlist_id ) ) {
 			return '';
 		}
 

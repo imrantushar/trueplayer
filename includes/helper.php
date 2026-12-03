@@ -398,6 +398,18 @@ class Helper {
 	}
 
 	/**
+	 * Whether the current visitor may see a library item: anyone once it is
+	 * published, otherwise only someone who can edit it.
+	 */
+	public static function can_view_item( int $post_id ): bool {
+		$status = get_post_status( $post_id );
+		if ( 'publish' === $status ) {
+			return true;
+		}
+		return $status && 'trash' !== $status && current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
 	 * Strict validation for every style-bearing value in a stored config,
 	 * preset or settings blob.
 	 *
