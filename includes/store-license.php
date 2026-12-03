@@ -50,7 +50,7 @@ final class StoreLicense {
 		if ( ! function_exists( 'se_license_init' ) ) {
 			_doing_it_wrong(
 				__METHOD__,
-				__( 'StoreEngine SDK is missing. Ensure trueplayer/vendor/storeengine/wordpress-sdk is present.', 'trueplayer' ),
+				esc_html__( 'StoreEngine SDK is missing. Ensure trueplayer/vendor/storeengine/wordpress-sdk is present.', 'trueplayer' ),
 				'1.0.0'
 			);
 			return;
