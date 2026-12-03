@@ -3,7 +3,7 @@
         'name' => 'kodezen/trueplayer',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'c345d5d062be3da455a8b81932454902e0ddde2e',
+        'reference' => 'b163287638c9903b9587482d8a08ebcdc8f350da',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'kodezen/trueplayer' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'c345d5d062be3da455a8b81932454902e0ddde2e',
+            'reference' => 'b163287638c9903b9587482d8a08ebcdc8f350da',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
