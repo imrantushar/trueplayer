@@ -3,7 +3,7 @@ import { api } from '../api';
 import { Icon } from '../components/icons';
 import { Card, Button, Input, Select, Toggle, Badge, Field, sourceMeta } from '../components/UI';
 import { BsTrash } from 'react-icons/bs';
-import { __, __sprintf, _nSprintf } from '@Utils/translation';
+import { __, _n, sprintf } from '@Utils/translation';
 
 // navigator.clipboard.writeText needs a secure context; fall back to the
 // classic textarea + execCommand trick (e.g. plain-http local dev sites).
@@ -154,7 +154,7 @@ export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState
 
 				<Card className="p-6">
 					<h3 className="font-semibold text-ink !mb-5 !pb-4 border-b border-solid border-line">{ __( 'Media in this playlist' ) }</h3>
-					<p className="text-sm text-gray-500 mb-3">{ _nSprintf( '%d selected · drag to reorder.', '%d selected · drag to reorder.', selected.length ) }</p>
+					<p className="text-sm text-gray-500 mb-3">{ sprintf( _n( '%d selected · drag to reorder.', '%d selected · drag to reorder.', selected.length ), selected.length ) }</p>
 					<div className="space-y-2 mb-4">
 						{ selected.map( ( id, i ) => {
 							const meta = sourceMeta( byId[ id ]?.config?.source || {} );
@@ -170,7 +170,7 @@ export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState
 								>
 									<span className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 select-none px-0.5" title={ __( 'Drag to reorder' ) } aria-hidden="true">⠿</span>
 									<span className="text-xs text-gray-400 w-4 text-center">{ i + 1 }</span>
-									<span className="flex-1 text-sm truncate">{ byId[ id ]?.title || __sprintf( '#%d', id ) }</span>
+									<span className="flex-1 text-sm truncate">{ byId[ id ]?.title || sprintf( __( '#%d' ), id ) }</span>
 									<Badge tone={ meta.tone }>{ meta.label }</Badge>
 									<div className="flex">
 										<button className="text-gray-300 hover:text-ink px-1" title={ __( 'Move up' ) } onClick={ () => move( i, -1 ) }>↑</button>

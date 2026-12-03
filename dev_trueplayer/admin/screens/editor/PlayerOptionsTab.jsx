@@ -4,7 +4,7 @@ import { extOptions, seekBarLocks, ExtSlot } from '@Ext/admin';
 import { availableControls } from '@Utils/controls';
 import { isAudioSource as isAudioSourceUtil } from '@Utils/audio';
 import { templatesFor, applyTemplateToBlob } from '../../data/preset-templates';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 // Player sub-sections. Exported so the editor's left-nav accordion (Editor.jsx)
 // can drive which one is shown — this tab renders the active section only.
@@ -265,7 +265,7 @@ export default function PlayerOptionsTab({ config, patch, presets = [], sub = 'a
 												<option value="minimal">{ __( 'Minimal' ) }</option>
 											</Select>
 										</Field>
-										<Field label={ __sprintf( 'Corner roundness (%dpx)', appearance.roundness ) }>
+										<Field label={ sprintf( __( 'Corner roundness (%dpx)' ), appearance.roundness ) }>
 											<input type="range" min="0" max="28" value={appearance.roundness} onChange={(e) => setSection('appearance', { roundness: parseInt(e.target.value, 10) })} className="w-full accent-brand-500 cursor-pointer" />
 										</Field>
 									</div>
@@ -317,7 +317,7 @@ export default function PlayerOptionsTab({ config, patch, presets = [], sub = 'a
 								<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Subtitle style' ) }</h3>
 								<p className="text-sm text-gray-500">{ __( 'How captions render on self-hosted / HLS video. YouTube & Vimeo embeds style their own.' ) }</p>
 								<div className="grid md:grid-cols-2 gap-x-6 mt-4 pt-5 border-t border-solid border-line">
-									<Field label={ __sprintf( 'Font size (%d%%)', appearance.captionSize ) }>
+									<Field label={ sprintf( __( 'Font size (%d%%)' ), appearance.captionSize ) }>
 										<input type="range" min="50" max="200" step="10" value={appearance.captionSize} onChange={(e) => setSection('appearance', { captionSize: parseInt(e.target.value, 10) })} className="w-full accent-brand-500 cursor-pointer" />
 									</Field>
 									<Field label={ __( 'Text color' ) }>
@@ -326,7 +326,7 @@ export default function PlayerOptionsTab({ config, patch, presets = [], sub = 'a
 									<Field label={ __( 'Background color' ) }>
 										<ColorInput value={appearance.captionBackground} onChange={(v) => setSection('appearance', { captionBackground: v })} />
 									</Field>
-									<Field label={ __sprintf( 'Background opacity (%d%%)', appearance.captionOpacity ) }>
+									<Field label={ sprintf( __( 'Background opacity (%d%%)' ), appearance.captionOpacity ) }>
 										<input type="range" min="0" max="100" step="5" value={appearance.captionOpacity} onChange={(e) => setSection('appearance', { captionOpacity: parseInt(e.target.value, 10) })} className="w-full accent-brand-500 cursor-pointer" />
 									</Field>
 								</div>

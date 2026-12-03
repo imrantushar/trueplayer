@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { formatTime } from '@Utils/format';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 /**
  * YouTube-style "In this video" drawer: Chapters + Transcript tabs that slide
@@ -110,7 +110,7 @@ export default function InfoPanel( { chapters = [], getCues, current, seekable, 
 						onClick={ () => jump( c.at ) }
 					>
 						<span className="tp-info-time">{ formatTime( c.at ) }</span>
-						<span className="tp-info-label">{ c.label || __sprintf( 'Chapter %d', i + 1 ) }</span>
+						<span className="tp-info-label">{ c.label || sprintf( __( 'Chapter %d' ), i + 1 ) }</span>
 					</button>
 				) ) }
 

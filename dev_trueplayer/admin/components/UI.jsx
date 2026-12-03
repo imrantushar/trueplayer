@@ -5,7 +5,7 @@ import { Icon } from './icons';
 import { posterCandidates } from '../utils/poster';
 import { BsThreeDots } from "react-icons/bs";
 import { IoClose } from "react-icons/io5";
-import { __ } from '@Utils/translation';
+import { __, _n, sprintf } from '@Utils/translation';
 
 export function Button( { children, variant = 'primary', size = 'md', className = '', ...rest } ) {
 	// GemCRM button presets: primary (solid blue), secondary/ghost (outline),
@@ -132,6 +132,14 @@ const RS_STYLES = {
 	} ),
 };
 
+/** What react-select announces to screen readers. */
+const SELECT_ARIA = {
+	guidance: () => __( 'Use Up and Down to choose an option, Enter to select it, Escape to close the list.' ),
+	onChange: ( { label } ) => ( label ? sprintf( __( 'Option %s selected.' ), label ) : '' ),
+	onFilter: ( { resultsMessage } ) => resultsMessage,
+	onFocus: ( { focused } ) => ( focused?.label ? sprintf( __( 'Option %s focused.' ), focused.label ) : '' ),
+};
+
 /**
  * react-select, kept API-compatible with the old native `<Select>`: accepts
  * `<option>` children, a string `value`, and an event-shaped `onChange`
@@ -156,6 +164,12 @@ export function Select( { className = '', children, value, onChange, disabled = 
 			menuPortalTarget={ typeof document !== 'undefined' ? document.body : null }
 			menuPlacement="auto"
 			styles={ RS_STYLES }
+			// react-select ships these in English, so each one is passed in.
+			placeholder={ __( 'Select…' ) }
+			noOptionsMessage={ () => __( 'No options' ) }
+			loadingMessage={ () => __( 'Loading…' ) }
+			screenReaderStatus={ ( { count } ) => sprintf( _n( '%d result available', '%d results available', count ), count ) }
+			ariaLiveMessages={ SELECT_ARIA }
 			onChange={ ( opt ) => onChange && onChange( { target: { value: opt ? opt.value : '' } } ) }
 			{ ...rest }
 		/>

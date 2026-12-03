@@ -650,7 +650,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 									className="tpb-input tpb-mono"
 									aria-label={ __( 'Chapters' ) }
 									rows={ 5 }
-									placeholder="0:00 Intro"
+									placeholder={ __( '0:00 Intro' ) }
 									value={ attributes.chapters }
 									onChange={ ( e ) => set( { chapters: e.target.value } ) }
 								/>
@@ -696,7 +696,7 @@ export default function Edit( { attributes, setAttributes, isSelected } ) {
 											<input
 												className="tpb-input"
 												aria-label={ __( 'Label' ) }
-												placeholder="English"
+												placeholder={ __( 'English' ) }
 												value={ attributes.captionLabel }
 												onChange={ ( e ) => set( { captionLabel: e.target.value } ) }
 											/>

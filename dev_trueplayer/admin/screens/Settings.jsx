@@ -6,7 +6,7 @@ import { ExtSlot, settingsTabs } from '@Ext/admin';
 import AddonsPanel from './settings/AddonsPanel';
 import MediaPicker from '../components/MediaPicker';
 import { templatesFor, applyTemplateToBlob, ASPECT_RATIOS } from '../data/preset-templates';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 // The stand-in for the author's own video. Light on purpose: these tiles are
 // previews of a control bar, and every bar the plugin draws is dark, so a dark
@@ -888,7 +888,7 @@ export default function Settings({ tab = 'general', onTabChange, onEditState }) 
 															<option value="bottom-right">{ __( 'Bottom right' ) }</option>
 														</Select>
 													</Field>
-													<Field label={ __sprintf( 'Opacity (%d%%)', Math.round( ( brand.logoOpacity ?? 0.9 ) * 100 ) ) }>
+													<Field label={ sprintf( __( 'Opacity (%d%%)' ), Math.round( ( brand.logoOpacity ?? 0.9 ) * 100 ) ) }>
 														<input type="range" min="10" max="100" step="5" value={Math.round((brand.logoOpacity ?? 0.9) * 100)} onChange={(e) => setBrand({ logoOpacity: parseInt(e.target.value, 10) / 100 })} className="w-full" />
 													</Field>
 													<div className="col-span-2">

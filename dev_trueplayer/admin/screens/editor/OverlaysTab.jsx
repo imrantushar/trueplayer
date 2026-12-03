@@ -3,7 +3,7 @@ import { Card, Field, Input, Select, Toggle, Button, Badge, ColorInput } from '.
 import { Icon } from '../../components/icons';
 import { secToClock } from '../../utils/chapters';
 import { BsTrash } from 'react-icons/bs';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 const newOverlay = ( type = 'cta' ) => ( {
 	id: 'ov_' + Math.random().toString( 36 ).slice( 2, 8 ),
@@ -96,13 +96,13 @@ export default function OverlaysTab( { config, patch, onPreviewOverlay, previewi
 					const open = openId === o.id;
 					const shown = previewingId === o.id;
 					const summary = isText
-						? __sprintf(
-							'%1$s–%2$s · %3$s',
+						? sprintf(
+							__( '%1$s–%2$s · %3$s' ),
 							secToClock( o.start ),
 							o.end === '' || o.end == null ? __( 'end' ) : secToClock( o.end ),
 							posLabel( o.position || 'top-left' )
 						  )
-						: ( o.trigger === 'end' ? __( 'End screen' ) : __sprintf( 'At %s', secToClock( o.at ) ) );
+						: ( o.trigger === 'end' ? __( 'End screen' ) : sprintf( __( 'At %s' ), secToClock( o.at ) ) );
 					return (
 						<Card key={ o.id } className={ `overflow-hidden transition-colors ${ open ? '!border-brand-500' : '' }` }>
 							<div className={ `relative flex items-center gap-3 px-4 py-3 ${ open ? '' : 'hover:bg-gray-50' }` }>
@@ -160,7 +160,7 @@ export default function OverlaysTab( { config, patch, onPreviewOverlay, previewi
 												<Field label={ __( 'Background color' ) }>
 													<ColorInput value={ o.background || '' } onChange={ ( v ) => setOne( i, { background: v } ) } />
 												</Field>
-												<Field label={ __sprintf( 'Background opacity (%d%%)', o.bgOpacity ?? 60 ) }>
+												<Field label={ sprintf( __( 'Background opacity (%d%%)' ), o.bgOpacity ?? 60 ) }>
 													<input type="range" min="0" max="100" step="5" value={ o.bgOpacity ?? 60 } onChange={ ( e ) => setOne( i, { bgOpacity: parseInt( e.target.value, 10 ) } ) } className="w-full accent-brand-500 cursor-pointer" />
 												</Field>
 											</div>

@@ -4,7 +4,7 @@ import { Icon } from '../components/icons';
 import { SOURCE_TYPES } from '@Utils/source-types';
 import { defaultLook } from '../utils/default-look';
 import { libraryKinds } from '@Ext/admin';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 /**
  * The library's single creation surface. Whatever the caller starts on — a
@@ -164,8 +164,8 @@ export default function CreateModal( { initialKind = 'media', initialMediaKind =
 								<Icon name="sliders" className="w-3.5 h-3.5 shrink-0 mt-px" />
 								<span>
 									{ look.preset
-										? __sprintf( 'It will use %s until you give it a look of its own.', look.label )
-										: __sprintf( 'It will use the %s look until you give it one of its own.', look.label ) }
+										? sprintf( __( 'It will use %s until you give it a look of its own.' ), look.label )
+										: sprintf( __( 'It will use the %s look until you give it one of its own.' ), look.label ) }
 								</span>
 							</p>
 						);

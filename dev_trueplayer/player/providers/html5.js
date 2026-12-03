@@ -1,5 +1,5 @@
 import { createEmitter } from './emitter';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 /**
  * HTML5 <video>/<audio> provider. Plays self-hosted files and HLS — natively on
@@ -114,7 +114,7 @@ export async function createHtml5Provider( container, source, opts = {} ) {
 					} )
 					.map( ( { lvl, i } ) => ( {
 						id: String( i ),
-						label: lvl.height ? __sprintf( '%dp', lvl.height ) : __sprintf( 'Level %d', i ),
+						label: lvl.height ? sprintf( __( '%dp' ), lvl.height ) : sprintf( __( 'Level %d' ), i ),
 					} ) );
 				// A single-rendition manifest is not a choice. Offering "Auto"
 				// and one level side by side is a menu whose two rows do the
@@ -144,7 +144,7 @@ export async function createHtml5Provider( container, source, opts = {} ) {
 				}
 				const detail = data.response && data.response.code ? ` (${ data.response.code })` : '';
 				emitter.emit( 'error', {
-					message: __sprintf( 'This video could not be loaded: %s', ( data.details || data.type ) + detail ),
+					message: sprintf( __( 'This video could not be loaded: %s' ), ( data.details || data.type ) + detail ),
 				} );
 			} );
 		} else if ( el.canPlayType( 'application/vnd.apple.mpegurl' ) ) {
@@ -173,7 +173,7 @@ export async function createHtml5Provider( container, source, opts = {} ) {
 	( source.subtitles || [] ).forEach( ( t, i ) => {
 		const track = document.createElement( 'track' );
 		track.kind = 'subtitles';
-		track.label = t.label || __sprintf( 'Track %d', i + 1 );
+		track.label = t.label || sprintf( __( 'Track %d' ), i + 1 );
 		track.srclang = t.srclang || 'en';
 		track.src = t.src;
 		if ( t.default ) {
@@ -302,7 +302,7 @@ export async function createHtml5Provider( container, source, opts = {} ) {
 				id: String( i ),
 				// A track saved without a label would otherwise be a blank row in
 				// the menu, with nothing to tell it from its neighbours.
-				label: t.label || t.language || __sprintf( 'Track %d', i + 1 ),
+				label: t.label || t.language || sprintf( __( 'Track %d' ), i + 1 ),
 				isDefault: !! ( els[ i ] && els[ i ].default ),
 			} ) );
 		},

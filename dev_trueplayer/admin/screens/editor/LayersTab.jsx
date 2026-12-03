@@ -4,7 +4,7 @@ import { BsTrash } from 'react-icons/bs';
 import { Icon } from '../../components/icons';
 import { formatTime } from '@Utils/format';
 import { layerEditors, loadProviders, ExtSlot } from '@Ext/admin';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 const uid = () => 'ly_' + Math.random().toString( 36 ).slice( 2, 8 );
 
@@ -41,7 +41,7 @@ const newLayer = ( type ) => {
 				title: __( 'Subscribe to keep watching' ),
 				description: '',
 				buttonLabel: __( 'Subscribe' ),
-				placeholder: 'you@email.com',
+				placeholder: __( 'you@email.com' ),
 				thanks: '',
 				provider: '',
 				lists: [],
@@ -369,8 +369,8 @@ export default function LayersTab( { config, patch, onPreviewLayer, previewingLa
 			<div className="space-y-2">
 			{ layers.map( ( l, i ) => {
 				const open = openId === l.id;
-				const summary = __sprintf(
-					'%1$s · %2$s – %3$s',
+				const summary = sprintf(
+					__( '%1$s · %2$s – %3$s' ),
 					TYPE_META[ l.type ]?.label || l.type,
 					formatTime( l.start ?? 0 ),
 					l.end === '' || l.end == null ? __( 'end' ) : formatTime( l.end )

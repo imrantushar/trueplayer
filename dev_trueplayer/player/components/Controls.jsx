@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from '@wordpress/element';
 import { formatTime } from '@Utils/format';
 import { CONTROL_DEFAULTS } from '@Utils/controls';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 const Icon = ( { d } ) => (
 	<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -292,7 +292,7 @@ function QualityMenu( { qualities, quality, activeQuality, setQuality } ) {
 					{ qualities.map( ( q ) => (
 						<button key={ q.id } className={ `tp-menu-item ${ q.id === quality ? 'is-active' : '' }` } onClick={ () => { setQuality( q.id ); setOpen( false ); } }>
 							{ 'auto' === q.id && activeLabel
-								? __sprintf( '%1$s (%2$s)', q.label, activeLabel )
+								? sprintf( __( '%1$s (%2$s)' ), q.label, activeLabel )
 								: q.label }
 						</button>
 					) ) }
@@ -378,7 +378,7 @@ function Menu( { provider, rate, setRate, quality, activeQuality, setQuality, tr
 			return '';
 		}
 		return 'auto' === sel.id && activeLabel
-			? __sprintf( '%1$s (%2$s)', sel.label, activeLabel )
+			? sprintf( __( '%1$s (%2$s)' ), sel.label, activeLabel )
 			: sel.label;
 	} )();
 	const trackLabel = 'off' === track
@@ -409,7 +409,7 @@ function Menu( { provider, rate, setRate, quality, activeQuality, setQuality, tr
 							{ qualities.map( ( q ) => (
 								<button key={ q.id } className={ `tp-menu-item ${ q.id === quality ? 'is-active' : '' }` } onClick={ () => setQuality( q.id ) }>
 									{ 'auto' === q.id && activeLabel
-										? __sprintf( '%1$s (%2$s)', q.label, activeLabel )
+										? sprintf( __( '%1$s (%2$s)' ), q.label, activeLabel )
 										: q.label }
 								</button>
 							) ) }
@@ -417,13 +417,13 @@ function Menu( { provider, rate, setRate, quality, activeQuality, setQuality, tr
 					) }
 					<MenuGroup
 						label={ __( 'Speed' ) }
-						value={ 1 === rate ? __( 'Normal' ) : __sprintf( '%s×', rate ) }
+						value={ 1 === rate ? __( 'Normal' ) : sprintf( __( '%s×' ), rate ) }
 						open={ !! groups.speed }
 						onToggle={ () => toggleGroup( 'speed' ) }
 					>
 						{ rates.map( ( r ) => (
 							<button key={ r } className={ `tp-menu-item ${ r === rate ? 'is-active' : '' }` } onClick={ () => setRate( r ) }>
-								{ r === 1 ? __( 'Normal' ) : __sprintf( '%s×', r ) }
+								{ r === 1 ? __( 'Normal' ) : sprintf( __( '%s×' ), r ) }
 							</button>
 						) ) }
 					</MenuGroup>
@@ -560,7 +560,7 @@ export default function Controls( props ) {
 						aria-label={ __( 'Playback speed' ) }
 						onClick={ () => onRate( nextRate( rates, rate ) ) }
 					>
-						{ __sprintf( '%s\u00d7', rate ) }
+						{ sprintf( __( '%s\u00d7' ), rate ) }
 					</button>
 				) }
 				{ show( 'quality' ) && capabilities?.quality && qualities.length > 0 && (
