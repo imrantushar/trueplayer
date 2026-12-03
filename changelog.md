@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.8.1 - 2026-12-03
+
+### Improved
+
+- Player buttons, popup trigger and focus/hover colours keep their look across themes.
+- Deleting the plugin no longer removes its saved data (the uninstall routine was removed).
+
+### Fixed
+
+- The shortcode player no longer runs full width in block themes.
+- Remaining untranslatable strings in the admin and player can now be translated.
+
+### Security
+
+- Draft, private and trashed videos and playlists are no longer shown to visitors.
+- Webhook settings are no longer printed in the page source.
+- Player and preset settings are no longer exposed through the core WordPress REST API.
+
 ## 1.8.0 - 2026-10-29
 
 ### Added
