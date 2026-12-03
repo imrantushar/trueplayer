@@ -76,7 +76,7 @@ class Block {
 		$id = isset( $attributes['videoId'] ) ? (int) $attributes['videoId'] : 0;
 
 		if ( $id ) {
-			if ( get_post_type( $id ) !== TRUEPLAYER_VIDEO_POST_TYPE ) {
+			if ( get_post_type( $id ) !== TRUEPLAYER_VIDEO_POST_TYPE || ! Helper::can_view_item( $id ) ) {
 				return null;
 			}
 			$config = Shortcode::resolved_config( $id );

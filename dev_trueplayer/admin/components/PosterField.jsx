@@ -1,7 +1,7 @@
 import { Button, Thumb } from './UI';
 import { Icon } from './icons';
 import { pickMedia } from '../utils/media';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 /**
  * The poster image, with every way of setting one in a single panel.
@@ -39,7 +39,7 @@ export default function PosterField( { source, audio = false, canGrab, capture, 
 					<button
 						type="button"
 						onClick={ choose }
-						aria-label={ __sprintf( 'Choose %s', noun ) }
+						aria-label={ sprintf( __( 'Choose %s' ), noun ) }
 						className="shrink-0 w-24 aspect-video rounded-lg border border-dashed border-line bg-white flex items-center justify-center text-gray-400 hover:border-brand-400 hover:text-brand-500 transition-colors"
 					>
 						<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">

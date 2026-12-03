@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import Player from './Player';
 import { resolveCustomize } from './customize';
 import { normalizeConfig } from '@Utils/audio';
-import { __, __sprintf } from '@Utils/translation';
+import { __, sprintf } from '@Utils/translation';
 
 /**
  * Load-strategy resolution, mirrored from includes/shortcode.php's
@@ -183,7 +183,7 @@ export default function Playlist( { data } ) {
 									<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
 								</span>
 							) }
-							{ data.showTitles && <span className="tp-pl-item-title">{ it.title || __sprintf( 'Video %d', i + 1 ) }</span> }
+							{ data.showTitles && <span className="tp-pl-item-title">{ it.title || sprintf( __( 'Video %d' ), i + 1 ) }</span> }
 						</button>
 					) ) }
 				</div>

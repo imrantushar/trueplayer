@@ -4,7 +4,7 @@ Tags: video, player, audio, playlist, hls
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -57,6 +57,15 @@ Every file in `assets/build/` maps to a source entry:
 To rebuild: install Node.js 20+, then run `npm install` and `npm run build` in the plugin folder. The build uses `@wordpress/scripts` (webpack) with the config in `webpack.config.js`.
 
 == Changelog ==
+
+= 1.8.1 - 03-12-2026 =
+* Improved - Player buttons, popup trigger and focus/hover colours keep their look across themes.
+* Improved - Deleting the plugin no longer removes its saved data (the uninstall routine was removed).
+* Fixed - The shortcode player no longer runs full width in block themes.
+* Fixed - Remaining untranslatable strings in the admin and player can now be translated.
+* Security - Draft, private and trashed videos and playlists are no longer shown to visitors.
+* Security - Webhook settings are no longer printed in the page source.
+* Security - Player and preset settings are no longer exposed through the core WordPress REST API.
 
 = 1.8.0 - 29-10-2026 =
 * Changed - The Dashboard's Pro teaser now lists what TruePlayer Pro adds. The features themselves, with their screens and code, ship only in the TruePlayer Pro add-on.

@@ -67,7 +67,7 @@ class Shortcode {
 			'trueplayer_popup'
 		);
 		$video_id = (int) $atts['id'];
-		if ( ! $video_id || get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE ) {
+		if ( ! $video_id || get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE || ! Helper::can_view_item( $video_id ) ) {
 			return '';
 		}
 		wp_enqueue_style( Assets::FRONTEND_STYLE_HANDLE );
@@ -103,7 +103,7 @@ class Shortcode {
 		);
 
 		$video_id = (int) $atts['id'];
-		if ( ! $video_id || get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE ) {
+		if ( ! $video_id || get_post_type( $video_id ) !== TRUEPLAYER_VIDEO_POST_TYPE || ! Helper::can_view_item( $video_id ) ) {
 			return '';
 		}
 
@@ -332,6 +332,10 @@ class Shortcode {
 	 * reaches the browser. The gate/grade endpoints hold the source of truth.
 	 */
 	public static function strip_answer_keys( array $config ): array {
+		// Server-only: webhook URLs and signing secrets are read by the
+		// dispatcher from post meta and must never reach the page.
+		unset( $config['webhooks'] );
+
 		if ( empty( $config['gating'] ) || ! is_array( $config['gating'] ) ) {
 			return $config;
 		}

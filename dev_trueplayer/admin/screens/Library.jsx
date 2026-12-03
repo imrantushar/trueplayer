@@ -1,5 +1,5 @@
 import { createInterpolateElement, useEffect, useMemo, useState } from '@wordpress/element';
-import { __, __sprintf } from '@Utils/translation';
+import { __, _n, sprintf } from '@Utils/translation';
 import { api } from '../api';
 import { Button, Card, Badge, Modal, Pagination, Thumb, sourceMeta, OptionMenu, SplitButton, Toast } from '../components/UI';
 import { Icon } from '../components/icons';
@@ -271,7 +271,7 @@ export default function Library( { kind = 'all', onEdit, onEditState, onNavigate
 					onClick={ () => setCreate( defaultKind ) }
 					items={ menuKinds.map( ( k ) => ( { ...KIND_MENU[ k ], onClick: () => setCreate( k ) } ) ) }
 				>
-					<Icon name="plus" className="w-4 h-4" /> Add { KIND_MENU[ defaultKind ].label.toLowerCase() }
+					<Icon name="plus" className="w-4 h-4" /> { sprintf( __( 'Add %s' ), KIND_MENU[ defaultKind ].label ) }
 				</SplitButton>
 			</div>
 
@@ -329,8 +329,8 @@ export default function Library( { kind = 'all', onEdit, onEditState, onNavigate
 				>
 					<p className="text-sm text-ink">
 						{ createInterpolateElement(
-							__sprintf(
-								'Delete <b>%1$s</b>? Any page still using <c>%2$s</c> will stop showing it.',
+							sprintf(
+								__( 'Delete <b>%1$s</b>? Any page still using <c>%2$s</c> will stop showing it.' ),
 								confirming.title,
 								confirming.shortcode
 							),
@@ -431,9 +431,9 @@ function RowBadges( { row } ) {
 		const ids = row.item.config?.videos || [];
 		return (
 			<>
-				<Badge tone="brand">{ row.item.config?.layout || 'sidebar' }</Badge>
-				<Badge>{ ids.length } video{ 1 === ids.length ? '' : 's' }</Badge>
-				{ row.item.config?.autoplayNext && <Badge tone="green">autoplay</Badge> }
+				<Badge tone="brand">{ 'grid' === row.item.config?.layout ? __( 'grid' ) : __( 'sidebar' ) }</Badge>
+				<Badge>{ sprintf( _n( '%d video', '%d videos', ids.length ), ids.length ) }</Badge>
+				{ row.item.config?.autoplayNext && <Badge tone="green">{ __( 'autoplay' ) }</Badge> }
 			</>
 		);
 	}
@@ -444,7 +444,7 @@ function RowBadges( { row } ) {
 		<>
 			<Badge tone={ meta.tone }>{ meta.label }</Badge>
 			{ rowBadges( row ) }
-			{ chapters > 0 && <Badge>{ chapters } chapter{ 1 === chapters ? '' : 's' }</Badge> }
+			{ chapters > 0 && <Badge>{ sprintf( _n( '%d chapter', '%d chapters', chapters ), chapters ) }</Badge> }
 		</>
 	);
 }

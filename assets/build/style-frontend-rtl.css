@@ -1,6 +1,20 @@
 /* Frontend player — scoped, CSS-variable driven. No Tailwind (keeps the
    frontend bundle lean). */
 
+/* Themes style the bare `button` element (padding, margin, min-height,
+   uppercase), which squashes and shifts player controls. This stays at the top
+   and at single-class specificity, so it beats the theme while every component
+   rule below still wins over it. */
+.trueplayer-mount :where( button ),
+:where( button )[class*='tp-'] {
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+	min-height: 0;
+	text-transform: none;
+	letter-spacing: normal;
+}
+
 .trueplayer-mount {
 	--tp-accent: #4f46e5;
 	--tp-bg: #000;
@@ -11,6 +25,11 @@
 	   with the theme's font on a page and the player's font in the editor. */
 	--tp-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 	width: 100%;
+}
+/* Zero specificity on purpose: block themes cap content children at the
+   content width with a single-class rule, which a class selector here would
+   override and let the player run the full width of the screen. */
+:where( .trueplayer-mount ) {
 	max-width: 100%;
 }
 
@@ -1242,6 +1261,11 @@
 	display: inline-block;
 }
 .trueplayer-popup-trigger {
+	margin: 0;
+	min-width: 0;
+	min-height: 0;
+	text-transform: none;
+	letter-spacing: normal;
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
@@ -1868,5 +1892,22 @@
    one; with the row shrunk to its content it would just add dead space. */
 .tp-stage.is-audio.tp-audio-minimal .tp-spacer {
 	display: none;
+}
+
+/* Same for `button:hover` / `button:focus` colours, which would paint the
+   controls in the theme's button colour after a click or keyboard focus. */
+button.tp-btn:focus {
+	background: transparent;
+	color: #fff;
+}
+button.tp-btn:hover,
+button.tp-btn:focus:hover {
+	background: var( --tp-hover, rgba( 255, 255, 255, 0.15 ) );
+	color: #fff;
+}
+button.tp-bigplay:hover,
+button.tp-bigplay:focus {
+	background: var( --tp-accent, #4f46e5 );
+	color: #fff;
 }
 

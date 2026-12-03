@@ -37,7 +37,10 @@ class MetaManager {
 				'type'              => 'string',
 				'single'            => true,
 				'sanitize_callback' => [ __CLASS__, 'sanitize_json_meta' ],
-				'show_in_rest'      => true,
+				// Off on purpose: core REST returns registered meta to anyone who
+				// can read the post, and this holds quiz answers and private URLs.
+				// The editor reads it through the capability-checked plugin routes.
+				'show_in_rest'      => false,
 				'auth_callback'     => [ __CLASS__, 'can_manage_meta' ],
 			]
 		);
@@ -67,7 +70,10 @@ class MetaManager {
 				'type'              => 'string',
 				'single'            => true,
 				'sanitize_callback' => [ __CLASS__, 'sanitize_json_meta' ],
-				'show_in_rest'      => true,
+				// Off on purpose: core REST returns registered meta to anyone who
+				// can read the post, and this holds quiz answers and private URLs.
+				// The editor reads it through the capability-checked plugin routes.
+				'show_in_rest'      => false,
 				'auth_callback'     => [ __CLASS__, 'can_manage_meta' ],
 			]
 		);

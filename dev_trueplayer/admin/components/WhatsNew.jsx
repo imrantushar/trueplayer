@@ -1,7 +1,7 @@
 import { useEffect, useState } from '@wordpress/element';
 import { IoClose, IoMegaphoneOutline } from 'react-icons/io5';
 import { Button } from './UI';
-import { __, __sprintf, _nSprintf } from '@Utils/translation';
+import { __, _n, sprintf } from '@Utils/translation';
 import changelogRaw from '../../../changelog.md';
 import pkg from '../../../package.json';
 
@@ -20,6 +20,7 @@ const TAG_STYLES = {
 const TAG_LABELS = {
 	Added: __( 'Added' ),
 	Improved: __( 'Improvement' ),
+	Changed: __( 'Changed' ),
 	Fixed: __( 'Fix' ),
 	Security: __( 'Security' ),
 	Removed: __( 'Removed' ),
@@ -34,14 +35,14 @@ function relativeAge( dateString ) {
 		return __( 'today' );
 	}
 	if ( days < 7 ) {
-		return _nSprintf( '%d day ago', '%d days ago', days );
+		return sprintf( _n( '%d day ago', '%d days ago', days ), days );
 	}
 	if ( days < 30 ) {
 		const weeks = Math.floor( days / 7 );
-		return _nSprintf( '%d week ago', '%d weeks ago', weeks );
+		return sprintf( _n( '%d week ago', '%d weeks ago', weeks ), weeks );
 	}
 	const months = Math.floor( days / 30 );
-	return _nSprintf( '%d month ago', '%d months ago', months );
+	return sprintf( _n( '%d month ago', '%d months ago', months ), months );
 }
 
 /**
@@ -134,12 +135,12 @@ export default function WhatsNew() {
 										<span className="w-1 h-1 rounded-full bg-line" />
 									</>
 								) }
-								<span className="text-[11px] font-semibold text-brand-500">{ __sprintf( 'v%s', version ) }</span>
+								<span className="text-[11px] font-semibold text-brand-500">{ sprintf( __( 'v%s' ), version ) }</span>
 							</div>
 							{ release.sections.map( ( section, si ) => (
 								<div key={ si } className={ si > 0 ? 'mt-4' : '' }>
 									<div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted mb-2">
-										{ section.label }
+										{ TAG_LABELS[ section.label ] || section.label }
 										<span className="flex-1 h-px bg-line" />
 									</div>
 									<ul className="space-y-2">

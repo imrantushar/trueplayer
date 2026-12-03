@@ -45,6 +45,8 @@ class Assets {
 
 	public static function init(): void {
 		$self = new self();
+
+		add_filter( 'pre_load_script_translations', [ self::class, 'load_script_translations' ], 10, 4 );
 		add_action( 'admin_enqueue_scripts', [ $self, 'enqueue_app_assets' ] );
 		add_action( 'wp_enqueue_scripts', [ $self, 'enqueue_frontend_assets' ] );
 	}
@@ -343,5 +345,56 @@ class Assets {
 	private static function settings_blob( string $key ): array {
 		$settings = \TruePlayer\Helper::get_settings();
 		return ( ! empty( $settings[ $key ] ) && is_array( $settings[ $key ] ) ) ? $settings[ $key ] : [];
+	}
+
+	/**
+	 * Hand our bundles every JS translation of the plugin.
+	 *
+	 * Core looks for one JSON file named after the built script, while Loco and
+	 * the language packs split JSON by the source file each string came from
+	 * (`dev_trueplayer/…`), which the browser never loads. So those files are
+	 * merged here. Later folders win: shipped, language pack, then Loco's own.
+	 *
+	 * @param string|false|null $translations Short-circuit value.
+	 * @param string|false      $file         File core was about to read.
+	 * @param string            $handle       Script handle.
+	 * @param string            $domain       Text domain.
+	 * @return string|false|null
+	 */
+	public static function load_script_translations( $translations, $file, $handle, $domain ) {
+		$handles = [ self::FRONTEND_SCRIPT_HANDLE, self::BACKEND_SCRIPT_HANDLE, Block::SCRIPT_HANDLE ];
+		if ( 'trueplayer' !== $domain || ! in_array( $handle, $handles, true ) ) {
+			return $translations;
+		}
+
+		static $cache = [];
+		$locale = determine_locale();
+
+		if ( ! array_key_exists( $locale, $cache ) ) {
+			/**
+			 * Text domains whose JS translations belong in these bundles. An
+			 * add-on compiled into them registers its own domain here.
+			 */
+			$domains  = (array) apply_filters( 'trueplayer/i18n/script_domains', [ 'trueplayer' ] );
+			$folders  = [ TRUEPLAYER_ROOT_DIR_PATH . 'languages', WP_LANG_DIR . '/plugins', WP_LANG_DIR . '/loco/plugins' ];
+			$messages = [];
+
+			foreach ( $folders as $folder ) {
+				foreach ( $domains as $name ) {
+					$files = glob( $folder . '/' . $name . '-' . $locale . '-*.json' );
+					foreach ( $files ? $files : [] as $path ) {
+						$json = wp_json_file_decode( $path, [ 'associative' => true ] );
+						$data = $json['locale_data'][ $name ] ?? $json['locale_data']['messages'] ?? null;
+						if ( is_array( $data ) ) {
+							$messages = array_replace( $messages, $data );
+						}
+					}
+				}
+			}
+
+			$cache[ $locale ] = $messages ? wp_json_encode( [ 'locale_data' => [ 'trueplayer' => $messages ] ] ) : null;
+		}
+
+		return $cache[ $locale ] ?? $translations;
 	}
 }

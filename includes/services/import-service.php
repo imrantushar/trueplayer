@@ -101,7 +101,7 @@ class ImportService {
 				[
 					'post_type'   => TRUEPLAYER_VIDEO_POST_TYPE,
 					'post_status' => 'publish',
-					'post_title'  => ! empty( $mapped['title'] ) ? $mapped['title'] : sprintf( 'Imported #%d', $post->ID ),
+					'post_title'  => ! empty( $mapped['title'] ) ? $mapped['title'] : sprintf( /* translators: %d: post ID of the imported item. */ __( 'Imported #%d', 'trueplayer' ), $post->ID ),
 				]
 			);
 			if ( is_wp_error( $new_id ) ) {

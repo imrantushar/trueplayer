@@ -3,7 +3,7 @@ import { Card, Field, Input, Button, Select, Textarea } from '../../components/U
 import { pickMedia } from '../../utils/media';
 import { parseChapters, secToClock, clockToSec } from '../../utils/chapters';
 import { BsTrash } from 'react-icons/bs';
-import { __, __sprintf, _nSprintf } from '@Utils/translation';
+import { __, _n, sprintf } from '@Utils/translation';
 
 /** mm:ss input with ± steppers, clamped to [0, max]. Commits seconds on blur/Enter. */
 function TimeInput( { seconds, onCommit, max = 0 } ) {
@@ -93,7 +93,7 @@ export default function AppearanceTab( { config, patch, duration = 0 } ) {
 		}
 		const merged = mode === 'replace' ? parsed : sortChapters( [ ...chapters, ...parsed ] );
 		patch( { chapters: sortChapters( merged ) } );
-		setNote( _nSprintf( 'Imported %d chapter.', 'Imported %d chapters.', parsed.length ) );
+		setNote( sprintf( _n( 'Imported %d chapter.', 'Imported %d chapters.', parsed.length ), parsed.length ) );
 		setImportText( '' );
 		setImportOpen( false );
 	};
@@ -151,7 +151,7 @@ export default function AppearanceTab( { config, patch, duration = 0 } ) {
 										<option value="bottom-left">{ __( 'Bottom left' ) }</option>
 									</Select>
 								</Field>
-								<Field label={ __sprintf( 'Opacity (%d%%)', Math.round( ( branding.logoOpacity ?? 0.9 ) * 100 ) ) }>
+								<Field label={ sprintf( __( 'Opacity (%d%%)' ), Math.round( ( branding.logoOpacity ?? 0.9 ) * 100 ) ) }>
 									<input type="range" min="10" max="100" step="5" value={ Math.round( ( branding.logoOpacity ?? 0.9 ) * 100 ) } onChange={ ( e ) => setBranding( { logoOpacity: parseInt( e.target.value, 10 ) / 100 } ) } className="w-full accent-brand-500 cursor-pointer" />
 								</Field>
 							</div>
@@ -231,7 +231,7 @@ export default function AppearanceTab( { config, patch, duration = 0 } ) {
 						<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Chapters' ) }</h3>
 						<p className="text-sm text-gray-400">
 							{ duration > 0
-								? __sprintf( 'Chapters segment the scrubber and appear in the “In this video” panel. Times are mm:ss · max %s.', secToClock( duration ) )
+								? sprintf( __( 'Chapters segment the scrubber and appear in the “In this video” panel. Times are mm:ss · max %s.' ), secToClock( duration ) )
 								: __( 'Chapters segment the scrubber and appear in the “In this video” panel. Times are mm:ss.' ) }
 						</p>
 					</div>
