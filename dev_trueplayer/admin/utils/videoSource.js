@@ -10,6 +10,10 @@ export function hasVideoSource( source = {} ) {
 			return !! ( source.pullZone && source.videoId );
 		case 'mux':
 			return !! ( source.playbackId || source.src );
+		// A TruePlayer Cloud video is identified by its UUID; it has no `src`
+		// (the playback URL is minted per viewer at render time).
+		case 'cloud':
+			return !! source.videoId;
 		// A Gumlet video is identified by its asset id. `src` may legitimately
 		// still be empty — an asset saved while Gumlet was still transcoding it
 		// has its playback URL resolved at render time instead — so requiring
@@ -45,6 +49,8 @@ export function sourceKey( source = {} ) {
 			return `bunny:${ media }:${ source.pullZone || '' }:${ source.videoId || '' }`;
 		case 'mux':
 			return `mux:${ media }:${ source.playbackId || '' }:${ source.src || '' }`;
+		case 'cloud':
+			return `cloud:${ source.videoId || '' }`;
 		case 'gumlet':
 		case 'gumletStorage':
 			return `${ source.type }:${ media }:${ source.assetId || '' }:${ source.src || '' }`;
