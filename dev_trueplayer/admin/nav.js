@@ -31,7 +31,7 @@ export const SETTINGS_TABS = [
 	'general', 'branding', 'sources',
 	'enforcement', 'compliance', 'analytics',
 	'integrations', 'webhooks', 'logs',
-	'addons', 'license',
+	'cloud', 'addons', 'license',
 ];
 
 /** Resolve the active screen + params from the URL. */

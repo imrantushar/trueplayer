@@ -109,6 +109,9 @@ export const api = {
 	// own routes so an existing connection needs no re-setup), hence tpcFetch
 	// rather than the `rest` helper above.
 	cloudStatus: () => tpcFetch( 'status' ),
+	cloudSettings: () => tpcFetch( 'settings' ),
+	cloudSaveSettings: ( body ) => tpcFetch( 'settings', { method: 'POST', body } ),
+	cloudVerify: () => tpcFetch( 'verify', { method: 'POST', body: {} } ),
 	cloudVideos: ( params = {} ) => tpcFetch( 'cloud/videos?' + new URLSearchParams( params ).toString() ),
 
 	/**
@@ -149,12 +152,14 @@ function nonce() {
 	return ( window.TruePlayerGlobal || {} ).nonce || '';
 }
 
-/** A GET against the `tpc/v1` namespace (the TruePlayer Cloud addon's own routes), outside `rest`'s `trueplayer/v1` lock-in. */
-async function tpcFetch( path ) {
+/** A call to the `tpc/v1` namespace (the TruePlayer Cloud addon's own routes), outside `rest`'s `trueplayer/v1` lock-in. GET unless `options.method` says otherwise. */
+async function tpcFetch( path, options = {} ) {
 	const g = window.TruePlayerGlobal || {};
 	const res = await fetch( `${ g.rest_url || '/wp-json/' }tpc/v1/${ path }`, {
+		method: options.method || 'GET',
 		credentials: 'same-origin',
-		headers: { 'X-WP-Nonce': nonce() },
+		headers: { 'X-WP-Nonce': nonce(), ...( options.body ? { 'Content-Type': 'application/json' } : {} ) },
+		...( options.body ? { body: JSON.stringify( options.body ) } : {} ),
 	} );
 	const data = await res.json().catch( () => ( {} ) );
 	if ( ! res.ok ) {
