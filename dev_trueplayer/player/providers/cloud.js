@@ -40,6 +40,51 @@ async function fetchToken( videoId ) {
  * expose them to Player.jsx, so those controls are inert for a cloud
  * source. A real gap, left for a follow-up rather than guessed at here.
  */
+/**
+ * The rest of the provider interface `Player.jsx` reads on every render
+ * (`isPaused`, `getVolume`, `getQualities`, …). Without these the player
+ * throws `provider.isPaused is not a function` the moment it mounts. `el` is
+ * the cloud player's own <video> element, or null for the failed-to-start stub.
+ * What the cloud player doesn't expose yet (quality, rate, captions, PiP)
+ * answers with an empty / inert value, matching the `capabilities` below.
+ */
+function mediaApi( el ) {
+	return {
+		setVolume: ( v ) => {
+			if ( el ) {
+				el.volume = v;
+			}
+		},
+		setMuted: ( m ) => {
+			if ( el ) {
+				el.muted = !! m;
+			}
+		},
+		setRate: () => {},
+		getBufferedEnd: () => {
+			try {
+				return el && el.buffered.length ? el.buffered.end( el.buffered.length - 1 ) : 0;
+			} catch ( e ) {
+				return 0;
+			}
+		},
+		isPaused: () => ( el ? el.paused : true ),
+		isMuted: () => ( el ? el.muted : false ),
+		getVolume: () => ( el ? el.volume : 1 ),
+		getRate: () => 1,
+		getQualities: () => [],
+		setQuality: () => {},
+		getActiveQuality: () => '',
+		getTextTracks: () => [],
+		getActiveTextTrack: () => 'off',
+		setTextTrack: () => {},
+		getCues: () => [],
+		requestPiP: async () => {},
+		exitPiP: async () => {},
+		isPiPActive: () => false,
+	};
+}
+
 export async function createCloudProvider( container, source, opts = {} ) {
 	const emitter = createEmitter();
 	const fail = ( message ) => {
@@ -52,6 +97,7 @@ export async function createCloudProvider( container, source, opts = {} ) {
 			element: null,
 			sourceUrl: '',
 			capabilities: {},
+			...mediaApi( null ),
 			on: emitter.on,
 			play: () => {},
 			pause: () => {},
@@ -113,6 +159,7 @@ export async function createCloudProvider( container, source, opts = {} ) {
 		element: el,
 		sourceUrl: token.src,
 		capabilities: { pip: false, quality: false, rate: false, tracks: false, download: false, fullscreen: true },
+		...mediaApi( el ),
 		on: emitter.on,
 		play: () => player.play(),
 		pause: () => player.pause(),
