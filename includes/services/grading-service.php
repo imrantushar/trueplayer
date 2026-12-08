@@ -26,6 +26,75 @@ class GradingService {
 	}
 
 	/**
+	 * Why this visitor may not answer this quiz now, or null when they may. The
+	 * grade route is public, so what the player only shows in turn is checked
+	 * here: access to the video, the lock, and how much of it was watched.
+	 */
+	public static function refusal( $video_id, Subject $subject, $gate_id ) {
+		if ( ! \TruePlayer\Pro::active() ) {
+			return null; // grade() answers this itself.
+		}
+		$gating    = ProgressService::gating_config( $video_id );
+		$available = ProgressService::available_from( $video_id, $subject );
+		$access    = apply_filters( 'trueplayer/gate/access', [ 'allowed' => true ], $video_id, $subject );
+		if (
+			( ! empty( $gating['requireLoginForGate'] ) && 'guest' === $subject->type )
+			|| ( $available && time() < $available )
+			|| empty( $access['allowed'] )
+		) {
+			return new \WP_Error( 'tp_not_allowed', __( 'You don’t have access to this quiz.', 'trueplayer' ), [ 'status' => 403 ] );
+		}
+
+		// With guest tracking off there is no watch record to hold a guest to.
+		$enf = Helper::get_settings_section( 'enforcement' );
+		if ( 'guest' === $subject->type && array_key_exists( 'trackGuests', $enf ) && ! $enf['trackGuests'] ) {
+			return null;
+		}
+
+		$row     = ProgressService::get_row( $video_id, $subject );
+		$percent = (float) ( $row['percent'] ?? 0 );
+		$watched = (int) ( $row['watched_seconds'] ?? 0 );
+
+		// Locking wipes the watch record. The re-watch must have started, and
+		// checkpoints passed on the way through must be able to be answered.
+		if (
+			'locked' === ( $row['status'] ?? '' )
+			&& 'never_lock' !== ( $gating['onFail'] ?? '' )
+			&& ( $watched <= 0 || (int) $row['attempts'] >= max( 1, (int) $gating['maxAttempts'] ) )
+		) {
+			return new \WP_Error( 'tp_locked', __( 'This video is locked. Re-watch it to try again.', 'trueplayer' ), [ 'status' => 403 ] );
+		}
+
+		if ( 'final' === $gate_id ) {
+			// A video of unknown length has no percentage; it only has to have been played.
+			$enough = ! empty( $row['duration'] ) ? $percent >= (float) $gating['completionThreshold'] : $watched > 0;
+			return $enough ? null : new \WP_Error(
+				'tp_not_watched',
+				/* translators: %d: percentage of the video that must be watched */
+				sprintf( __( 'Watch at least %d%% of the video to take this quiz.', 'trueplayer' ), (int) $gating['completionThreshold'] ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		// A checkpoint can be skipped to unless skipping is blocked.
+		$quiz = self::find_quiz( $gating, $gate_id );
+		if ( empty( $gating['antiSkip'] ) || ! $quiz ) {
+			return null;
+		}
+		$at    = (int) ( $quiz['at'] ?? 0 );
+		$ranges = $row ? json_decode( (string) $row['watched_ranges'], true ) : [];
+		$seen   = 0;
+		foreach ( is_array( $ranges ) ? $ranges : [] as $r ) {
+			$seen += max( 0, min( (int) $r[1], $at ) - (int) $r[0] );
+		}
+		// The same slack the progress rules allow for whole-second rounding.
+		if ( $seen >= $at - ProgressService::SLACK ) {
+			return null;
+		}
+		return new \WP_Error( 'tp_not_watched', __( 'Watch the video up to this question first.', 'trueplayer' ), [ 'status' => 403 ] );
+	}
+
+	/**
 	 * Grade a submission for a checkpoint (`gate_id` = "checkpoint:<id>") or the
 	 * final quiz (`gate_id` = "final").
 	 *

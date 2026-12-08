@@ -59,6 +59,10 @@ class GradeController extends WP_REST_Controller {
 		}
 
 		$subject = Subject::resolve();
+		$refusal = $preview ? null : GradingService::refusal( $video_id, $subject, $gate_id );
+		if ( $refusal ) {
+			return $refusal;
+		}
 		$verdict = GradingService::grade( $video_id, $subject, $gate_id, $answers, $quizpress_attempt_id, $preview );
 
 		if ( isset( $verdict['error'] ) ) {
