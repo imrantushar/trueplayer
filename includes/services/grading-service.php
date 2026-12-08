@@ -79,7 +79,26 @@ class GradingService {
 		$score  = $total > 0 ? round( $correct / $total * 100, 2 ) : 0;
 		$passed = $score >= $pass_pct;
 
-		return self::record_verdict( $video_id, $subject, $gate_id, $is_final, $gating, $score, $passed, $answers, $per_q );
+		$attempts = (int) ( ProgressService::get_row( $video_id, $subject )['attempts'] ?? 0 );
+		$verdict  = self::record_verdict( $video_id, $subject, $gate_id, $is_final, $gating, $score, $passed, $answers, $per_q );
+
+		/**
+		 * One of the plugin's own quizzes has just been marked. For addons that
+		 * compare their own answer; nothing here may change what was recorded.
+		 */
+		do_action(
+			'trueplayer/quiz/graded',
+			(int) $video_id,
+			[
+				'gate'     => $gate_id,
+				'gating'   => $gating,
+				'quiz'     => $quiz,
+				'answers'  => $answers,
+				'attempts' => $attempts,
+				'result'   => $verdict,
+			]
+		);
+		return $verdict;
 	}
 
 	/**
