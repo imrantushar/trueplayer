@@ -212,7 +212,7 @@ class ProgressService {
 		$prev_status   = $row['status'] ?? 'in_progress';
 		$prev_percent  = $row ? (float) $row['percent'] : 0.0;
 		$prev_viewed   = $prev_percent >= $threshold;
-		$has_final     = ! empty( $gating['finalQuiz']['questions'] );
+		$has_final     = self::has_final_quiz( $gating );
 		$new_status    = $prev_status;
 		$new_completed = (bool) ( $row['completed'] ?? false );
 		$attempts      = (int) ( $row['attempts'] ?? 0 );
@@ -371,6 +371,18 @@ class ProgressService {
 		}
 
 		return self::state( $video_id, $subject );
+	}
+
+	/**
+	 * Whether a video ends in a quiz that has to be passed. The same test as the player's
+	 * `hasQuizContent()`: a QuizPress quiz is named by id and has no questions of its own.
+	 */
+	public static function has_final_quiz( array $gating ): bool {
+		$quiz = $gating['finalQuiz'] ?? null;
+		if ( ! is_array( $quiz ) ) {
+			return false;
+		}
+		return 'quizpress' === ( $quiz['source'] ?? '' ) ? ! empty( $quiz['quizpressId'] ) : ! empty( $quiz['questions'] );
 	}
 
 	public static function upsert( $video_id, Subject $subject, array $fields ) {
