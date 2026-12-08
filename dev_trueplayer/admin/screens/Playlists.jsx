@@ -21,6 +21,44 @@ function orderOf( config ) {
 
 const withOrder = ( config, order ) => ( { ...config, order, videos: order.filter( ( key ) => 'number' === typeof key ) } );
 
+// The same choices a video has under its drip settings.
+const RELEASE_MODES = [
+	{ value: 'none', label: __( 'Right away' ) },
+	{ value: 'by_date', label: __( 'On a fixed date' ) },
+	{ value: 'after_enroll', label: __( 'Days after enrollment' ) },
+	{ value: 'sequential', label: __( 'After the previous item is complete' ) },
+	{ value: 'after_previous', label: __( 'Days after the previous item is complete' ) },
+	{ value: 'by_section', label: __( 'With its section' ) },
+];
+
+/** When a text or file lesson opens. A video's schedule is set on the video. */
+function LessonRelease( { drip = {}, onChange } ) {
+	const mode = drip.mode || 'none';
+	const change = ( partial ) => onChange( { ...drip, ...partial } );
+	return (
+		<>
+			<Field label={ __( 'When it opens' ) } className="mt-3">
+				<Select value={ mode } onChange={ ( e ) => change( { mode: e.target.value } ) }>
+					{ RELEASE_MODES.map( ( m ) => <option key={ m.value } value={ m.value }>{ m.label }</option> ) }
+				</Select>
+			</Field>
+			{ 'by_date' === mode && (
+				<Field label={ __( 'Available from' ) } className="mt-3">
+					<Input type="datetime-local" value={ drip.date || '' } onChange={ ( e ) => change( { date: e.target.value } ) } />
+				</Field>
+			) }
+			{ ( 'after_enroll' === mode || 'after_previous' === mode ) && (
+				<Field label={ __( 'Number of days' ) } className="mt-3">
+					<Input type="number" min="0" value={ drip.days || 0 } onChange={ ( e ) => change( { days: parseInt( e.target.value, 10 ) || 0 } ) } />
+				</Field>
+			) }
+			{ 'by_section' === mode && (
+				<p className="text-xs text-gray-500 mt-2">{ __( 'Put the lesson in a section below. Each section opens the set number of days after the one before it.' ) }</p>
+			) }
+		</>
+	);
+}
+
 const fileSize = ( bytes ) => ( bytes < 1048576 ? `${ Math.max( 1, Math.round( bytes / 1024 ) ) } KB` : `${ ( bytes / 1048576 ).toFixed( 1 ) } MB` );
 
 // navigator.clipboard.writeText needs a secure context; fall back to the
@@ -339,6 +377,7 @@ export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState
 											) : (
 												<p className="text-sm text-gray-500">{ lesson.filename } · { fileSize( lesson.size || 0 ) }</p>
 											) }
+											<LessonRelease drip={ lesson.drip } onChange={ ( drip ) => editLesson( key, { drip } ) } />
 										</div>
 									) }
 								</div>

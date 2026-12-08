@@ -88,16 +88,32 @@ export default function Playlist( { data } ) {
 	const containerRef = useRef( null );
 	const item = items[ active ];
 
-	// Which text and file lessons this visitor has marked complete.
+	// Which text and file lessons this visitor has completed, and which are not
+	// open to them yet.
 	const [ done, setDone ] = useState( [] );
-	const markDone = ( ref ) => setDone( ( list ) => ( list.includes( ref ) ? list : [ ...list, ref ] ) );
-	useEffect( () => {
+	const [ locked, setLocked ] = useState( [] );
+	const refreshLessons = () => {
 		const lesson = items.find( ( it ) => 'lesson' === it.type );
 		if ( lesson ) {
-			lessonRequest( lesson.endpoint ).then( ( r ) => ( r.completed || [] ).forEach( markDone ) ).catch( () => {} );
+			lessonRequest( lesson.endpoint ).then( ( r ) => {
+				( r.completed || [] ).forEach( addDone );
+				setLocked( r.locked || [] );
+			} ).catch( () => {} );
 		}
+	};
+	const addDone = ( ref ) => setDone( ( list ) => ( list.includes( ref ) ? list : [ ...list, ref ] ) );
+	// Finishing one lesson can open the next.
+	const markDone = ( ref ) => {
+		if ( ! done.includes( ref ) ) {
+			addDone( ref );
+			refreshLessons();
+		}
+	};
+	// Checked again on every move: watching a video can unlock a lesson too.
+	useEffect( () => {
+		refreshLessons();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [] );
+	}, [ active ] );
 
 	useEffect( () => {
 		if ( booted || initial.strategy !== 'onvisible' || ! ( 'IntersectionObserver' in window ) ) {
@@ -230,7 +246,8 @@ export default function Playlist( { data } ) {
 										{ it.title || ( isAssignment ? __( 'Assignment' ) : __sprintf( 'Video %d', i + 1 ) ) }
 									</span>
 								) }
-								{ isLesson && done.includes( it.ref ) && <span className="tp-pl-done" role="img" aria-label={ __( 'Completed' ) }>✓</span> }
+								{ isLesson && locked.includes( it.ref ) && <span className="tp-pl-locked" role="img" aria-label={ __( 'Locked' ) }>🔒</span> }
+								{ isLesson && done.includes( it.ref ) && ! locked.includes( it.ref ) && <span className="tp-pl-done" role="img" aria-label={ __( 'Completed' ) }>✓</span> }
 							</button>
 						);
 					} ) }

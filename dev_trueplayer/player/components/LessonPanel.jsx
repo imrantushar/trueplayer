@@ -13,7 +13,9 @@ export async function lessonRequest( url, method = 'GET' ) {
 	} );
 	const data = await res.json().catch( () => ( {} ) );
 	if ( ! res.ok ) {
-		throw new Error( data.message || __( 'This lesson could not be opened.' ) );
+		const err = new Error( data.message || __( 'This lesson could not be opened.' ) );
+		err.status = res.status;
+		throw err;
 	}
 	return data;
 }
@@ -39,7 +41,17 @@ export default function LessonPanel( { endpoint, lessonRef, title, completed, on
 	} );
 
 	useEffect( () => {
-		load().catch( ( e ) => setError( e.message ) );
+		let timer;
+		// A locked lesson reached by autoplay may be a moment ahead of the
+		// video's last progress report, so look again shortly.
+		const open = ( triesLeft ) => load().then( () => setError( '' ) ).catch( ( e ) => {
+			setError( e.message );
+			if ( 423 === e.status && triesLeft ) {
+				timer = setTimeout( () => open( triesLeft - 1 ), 3000 );
+			}
+		} );
+		open( 2 );
+		return () => clearTimeout( timer );
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [] );
 

@@ -158,6 +158,15 @@ class PlaylistsController extends WP_REST_Controller {
 				$clean['filename'] = $name;
 				$clean['size']     = absint( $lesson['size'] ?? 0 );
 			}
+			$drip = (array) ( $lesson['drip'] ?? [] );
+			$mode = $drip['mode'] ?? 'none';
+			if ( in_array( $mode, [ 'by_date', 'after_enroll', 'sequential', 'after_previous', 'by_section' ], true ) ) {
+				$clean['drip'] = [
+					'mode' => $mode,
+					'days' => absint( $drip['days'] ?? 0 ),
+					'date' => sanitize_text_field( $drip['date'] ?? '' ),
+				];
+			}
 			$out[ $ref ] = $clean;
 		}
 		return array_values( $out );

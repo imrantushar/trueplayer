@@ -1857,6 +1857,10 @@
 	background: var( --tp-accent );
 	color: #fff;
 }
+.tp-pl-locked {
+	margin-left: auto;
+	font-size: 12px;
+}
 .tp-pl-done {
 	margin-left: auto;
 	color: #16a34a;
