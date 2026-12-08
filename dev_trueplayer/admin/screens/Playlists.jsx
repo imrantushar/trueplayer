@@ -114,6 +114,35 @@ function CloudCourse( { playlist, onBack, onEditState } ) {
 	);
 }
 
+/** Hands this course to the TruePlayer Cloud dashboard, where it is edited from then on. */
+function MoveToCloud( { id, dirty, onMoved } ) {
+	const [ busy, setBusy ] = useState( false );
+	const [ error, setError ] = useState( '' );
+
+	const move = async () => {
+		if ( ! window.confirm( __( 'Move this course to TruePlayer Cloud? Learners keep their progress. From then on it is edited in the Cloud dashboard, and its videos and assignments can no longer be changed here. This cannot be undone.' ) ) ) {
+			return;
+		}
+		setBusy( true );
+		setError( '' );
+		try {
+			await api.moveCourseToCloud( id );
+			onMoved();
+		} catch ( e ) {
+			setError( e?.message || __( 'The course could not be moved.' ) );
+			setBusy( false );
+		}
+	};
+
+	return (
+		<div className="mt-4 pt-4 border-t border-line">
+			<Button size="sm" onClick={ move } disabled={ busy || dirty }>{ busy ? __( 'Moving…' ) : __( 'Move to TruePlayer Cloud' ) }</Button>
+			{ dirty && <p className="text-xs text-gray-500 mt-2">{ __( 'Save your changes first.' ) }</p> }
+			{ error && <p className="text-xs text-red-600 mt-2">{ error }</p> }
+		</div>
+	);
+}
+
 // The playlist editor, reused by the combined Videos screen (Library).
 export function PlaylistEditor( props ) {
 	return props.playlist.cloud ? <CloudCourse { ...props } /> : <LocalPlaylistEditor { ...props } />;
@@ -367,6 +396,7 @@ function LocalPlaylistEditor( { playlist, videos, onBack, onSaved, onEditState }
 							{ copied ? <span className="inline-flex items-center gap-1"><Icon name="checkmark" className="w-3.5 h-3.5" /> { __( 'Copied' ) }</span> : playlist.shortcode }
 						</code>
 					</div>
+					{ playlist.movable && <MoveToCloud id={ playlist.id } dirty={ dirty } onMoved={ onBack } /> }
 				</Card>
 
 				<Card className="p-6">
