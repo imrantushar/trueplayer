@@ -178,6 +178,13 @@ class ProgressService {
 		}
 
 		$duration   = max( 0, (int) $duration );
+		// The browser could call a long video one second long and have "watched"
+		// all of it. Where the length is known here, hold the report to it.
+		$length = self::known_length( $video_id );
+		if ( $length > 0 ) {
+			// A second either way: players and file headers round differently.
+			$duration = min( max( $duration, $length - 1 ), $length + 1 );
+		}
 		$media_time = max( 0, (int) $media_time );
 		$row        = self::get_row( $video_id, $subject );
 		$gating     = self::gating_config( $video_id );
@@ -371,6 +378,20 @@ class ProgressService {
 		}
 
 		return self::state( $video_id, $subject );
+	}
+
+	/**
+	 * The video's length in seconds as the server knows it, or 0. Media Library
+	 * files are read here; addons answer for what they host. Embeds from other
+	 * services stay unknown.
+	 */
+	public static function known_length( $video_id ): int {
+		$raw    = get_post_meta( $video_id, '_trueplayer_config', true );
+		$config = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : [];
+		$src    = (string) ( $config['source']['src'] ?? '' );
+		$file   = '' !== $src ? attachment_url_to_postid( $src ) : 0;
+		$length = $file ? (int) ( wp_get_attachment_metadata( $file )['length'] ?? 0 ) : 0;
+		return (int) apply_filters( 'trueplayer/video/length', $length, (int) $video_id );
 	}
 
 	/**
