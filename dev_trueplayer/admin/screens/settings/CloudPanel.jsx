@@ -127,7 +127,17 @@ export default function CloudPanel() {
 				</Card>
 			) }
 
-			{ cfg.connected && <CourseSync enabled={ !! cfg.sync_courses } checked={ form.sync_courses } onToggle={ ( v ) => set( { sync_courses: !! v } ) } onSave={ save } saving={ busy === 'save' } /> }
+			{ cfg.connected && (
+				<CourseSync
+					enabled={ !! cfg.sync_courses }
+					checked={ form.sync_courses }
+					onToggle={ ( v ) => set( { sync_courses: !! v } ) }
+					onSave={ save }
+					saving={ busy === 'save' }
+					switched={ !! cfg.runtime }
+					onSwitched={ () => api.cloudSettings().then( load ).catch( () => {} ) }
+				/>
+			) }
 
 			{ toast && <Toast tone={ toast.tone } message={ toast.message } onDismiss={ () => setToast( null ) } /> }
 		</div>
@@ -138,7 +148,7 @@ export default function CloudPanel() {
  * Copies quiz and drip settings, and playlists made only of Cloud videos, to TruePlayer Cloud.
  * `checked` is the switch as shown; `enabled` is what the server has saved.
  */
-function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
+function CourseSync( { enabled, checked, onToggle, onSave, saving, switched, onSwitched } ) {
 	const [ status, setStatus ] = useState( null );
 	const [ running, setRunning ] = useState( false );
 	const [ result, setResult ] = useState( null );
@@ -184,7 +194,7 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 	return (
 		<Card className="p-6">
 			<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Course sync' ) }</h3>
-			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site. Files learners submit for assignments in those playlists are stored in TruePlayer Cloud. While this is on, viewing progress and quiz answers on Cloud videos are also sent, without saying who watched or answered, so the two can be compared.' ) }</p>
+			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site unless you switch them to Cloud below. Files learners submit for assignments in those playlists are stored in TruePlayer Cloud. While this is on, viewing progress and quiz answers on Cloud videos are also sent, without saying who watched or answered, so the two can be compared.' ) }</p>
 			<div className="mt-4">
 				<Toggle checked={ checked } onChange={ onToggle } label={ __( 'Copy course settings to TruePlayer Cloud' ) } />
 			</div>
@@ -209,9 +219,76 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 				</ul>
 			) }
 			{ error && <p className="text-sm text-red-600 mt-3">{ error }</p> }
-			{ status?.progress && <ProgressCheck report={ status.progress } /> }
-			{ enabled && <LearnerHistory /> }
+			{ status?.progress && ! switched && <ProgressCheck report={ status.progress } /> }
+			{ enabled && ! switched && <LearnerHistory /> }
+			{ enabled && <CloudDecides switched={ switched } onChange={ onSwitched } /> }
 		</Card>
+	);
+}
+
+// Moves the deciding to Cloud, and back. Switching on copies the settings and history first.
+function CloudDecides( { switched, onChange } ) {
+	const [ step, setStep ] = useState( '' );
+	const [ error, setError ] = useState( '' );
+
+	const switchOn = async () => {
+		setError( '' );
+		try {
+			setStep( __( 'Copying course settings…' ) );
+			const failed = [];
+			let offset = 0;
+			while ( offset !== null ) {
+				const r = await api.cloudSyncBatch( offset );
+				failed.push( ...r.failed );
+				offset = r.next;
+			}
+			if ( failed.length ) {
+				throw new Error( `“${ failed[ 0 ].title }”: ${ failed[ 0 ].message }` );
+			}
+			setStep( __( 'Copying learner history…' ) );
+			let r = { next: null };
+			do {
+				r = await api.cloudImportBatch( r.next, true );
+			} while ( r.next );
+			if ( ! r.switched ) {
+				throw new Error( __( 'The copy did not match this site, so nothing was switched. Someone may have been watching: try again.' ) );
+			}
+			await onChange();
+		} catch ( e ) {
+			setError( e.message );
+		} finally {
+			setStep( '' );
+		}
+	};
+
+	const switchOff = async () => {
+		setError( '' );
+		setStep( __( 'Switching back…' ) );
+		try {
+			await api.cloudSwitchOff();
+			await onChange();
+		} catch ( e ) {
+			setError( e.message );
+		} finally {
+			setStep( '' );
+		}
+	};
+
+	return (
+		<div className="mt-5 pt-4 border-t border-gray-100">
+			<h4 className="text-sm font-semibold text-gray-900 !mb-1">{ __( 'Quizzes and progress' ) }</h4>
+			<p className="text-sm text-muted">{ switched
+				? __( 'TruePlayer Cloud decides what counts as watched and marks the quizzes on Cloud videos. This site keeps a copy of every result, so you can switch back at any time. If Cloud cannot be reached, quizzes ask the viewer to try again.' )
+				: __( 'This site decides what counts as watched and marks quizzes. You can hand that to TruePlayer Cloud for Cloud videos. Your settings and learner history are copied first, with each learner’s user number on this site, or an anonymous id for guests. Names and email addresses are not sent.' ) }</p>
+			<div className="mt-3 flex items-center gap-3">
+				<Button variant="secondary" onClick={ switched ? switchOff : switchOn } disabled={ step !== '' }>
+					{ switched ? __( 'Switch back to this site' ) : __( 'Switch to Cloud' ) }
+				</Button>
+				{ switched && <Badge tone="green">{ __( 'Cloud is deciding' ) }</Badge> }
+			</div>
+			{ step && <p className="text-sm text-muted mt-3" role="status">{ step }</p> }
+			{ error && <p className="text-sm text-red-600 mt-3" role="alert">{ error }</p> }
+		</div>
 	);
 }
 

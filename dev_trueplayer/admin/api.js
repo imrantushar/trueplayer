@@ -114,7 +114,8 @@ export const api = {
 	cloudVerify: () => tpcFetch( 'verify', { method: 'POST', body: {} } ),
 	cloudSyncStatus: () => tpcFetch( 'sync' ),
 	cloudSyncBatch: ( offset ) => tpcFetch( 'sync', { method: 'POST', body: { offset } } ),
-	cloudImportBatch: ( cursor ) => tpcFetch( 'import', { method: 'POST', body: { cursor } } ),
+	cloudImportBatch: ( cursor, switching = false ) => tpcFetch( 'import', { method: 'POST', body: { cursor, switch: switching } } ),
+	cloudSwitchOff: () => tpcFetch( 'runtime/off', { method: 'POST', body: {} } ),
 	cloudVideos: ( params = {} ) => tpcFetch( 'cloud/videos?' + new URLSearchParams( params ).toString() ),
 
 	/**
