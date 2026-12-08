@@ -24,6 +24,10 @@ class ProgressService {
 	const MAX_RATE = 3;
 	/** Absolute slack added to the per-heartbeat allowance. */
 	const SLACK = 3;
+	/** A longer silence than this was not spent playing: video cannot buffer that far. */
+	const LONGEST_GAP = 300;
+	/** How often the player reports: what is allowed after such a silence. */
+	const REPORT_EVERY = 10;
 
 	public static function table() {
 		global $wpdb;
@@ -171,7 +175,9 @@ class ProgressService {
 	/**
 	 * How long a report can be covering, by this server's clock: the time since
 	 * the viewer's last report, or since the player loaded before the first one.
-	 * A late or bunched report gets all the time that really passed.
+	 * A late or bunched report gets all the time that really passed, up to
+	 * LONGEST_GAP. Beyond that the viewer was away, and one report's worth is
+	 * allowed — or yesterday's visit would pay for a whole video today.
 	 */
 	public static function seconds_since_seen( $video_id, Subject $subject ): int {
 		$row  = self::get_row( $video_id, $subject );
@@ -179,8 +185,9 @@ class ProgressService {
 		if ( ! $seen ) {
 			$seen = (int) get_transient( self::opened_key( $video_id, $subject ) );
 		}
+		$gap = $seen ? time() - $seen : 0;
 		// Never 0: record() reads that as "no limit".
-		return $seen ? max( 1, time() - $seen ) : 1;
+		return $gap > self::LONGEST_GAP ? self::REPORT_EVERY : max( 1, $gap );
 	}
 
 	/**
