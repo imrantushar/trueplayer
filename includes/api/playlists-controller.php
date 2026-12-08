@@ -95,13 +95,29 @@ class PlaylistsController extends WP_REST_Controller {
 
 	private function sanitize( $config ) {
 		$config = is_array( $config ) ? $config : [];
-		return [
+		$layout = $config['layout'] ?? 'sidebar';
+		$videos = array_values( array_filter( array_map( 'absint', (array) ( $config['videos'] ?? [] ) ) ) );
+		$out    = [
 			'title'        => sanitize_text_field( $config['title'] ?? '' ),
-			'layout'       => in_array( $config['layout'] ?? 'sidebar', [ 'sidebar', 'grid' ], true ) ? $config['layout'] : 'sidebar',
-			'videos'       => array_values( array_filter( array_map( 'absint', (array) ( $config['videos'] ?? [] ) ) ) ),
+			'layout'       => in_array( $layout, [ 'sidebar', 'grid' ], true ) ? $layout : 'sidebar',
+			'videos'       => $videos,
 			'autoplayNext' => ! empty( $config['autoplayNext'] ),
 			'showTitles'   => ! isset( $config['showTitles'] ) || ! empty( $config['showTitles'] ),
 		];
+		if ( isset( $config['dripIntervalDays'] ) ) {
+			$out['dripIntervalDays'] = max( 0, (float) $config['dripIntervalDays'] );
+		}
+		if ( isset( $config['sections'] ) ) {
+			$out['sections'] = [];
+			foreach ( array_filter( (array) $config['sections'], 'is_array' ) as $section ) {
+				$out['sections'][] = [
+					'id'       => sanitize_key( $section['id'] ?? '' ),
+					'title'    => sanitize_text_field( $section['title'] ?? '' ),
+					'videoIds' => array_values( array_intersect( array_map( 'absint', (array) ( $section['videoIds'] ?? [] ) ), $videos ) ),
+				];
+			}
+		}
+		return $out;
 	}
 
 	private function to_item( $post ) {
