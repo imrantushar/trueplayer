@@ -95,13 +95,100 @@ class PlaylistsController extends WP_REST_Controller {
 
 	private function sanitize( $config ) {
 		$config = is_array( $config ) ? $config : [];
-		return [
+		$layout = $config['layout'] ?? 'sidebar';
+		$videos = array_values( array_filter( array_map( 'absint', (array) ( $config['videos'] ?? [] ) ) ) );
+		$out    = [
 			'title'        => sanitize_text_field( $config['title'] ?? '' ),
-			'layout'       => in_array( $config['layout'] ?? 'sidebar', [ 'sidebar', 'grid' ], true ) ? $config['layout'] : 'sidebar',
-			'videos'       => array_values( array_filter( array_map( 'absint', (array) ( $config['videos'] ?? [] ) ) ) ),
+			'layout'       => in_array( $layout, [ 'sidebar', 'grid' ], true ) ? $layout : 'sidebar',
+			'videos'       => $videos,
 			'autoplayNext' => ! empty( $config['autoplayNext'] ),
 			'showTitles'   => ! isset( $config['showTitles'] ) || ! empty( $config['showTitles'] ),
 		];
+		$lessons = $this->sanitize_lessons( $config['lessons'] ?? [] );
+		$refs    = array_column( $lessons, 'ref' );
+		if ( $lessons ) {
+			$out['lessons'] = $lessons;
+			$out['order']   = $this->sanitize_order( $config['order'] ?? [], $videos, $refs );
+		}
+		if ( isset( $config['dripIntervalDays'] ) ) {
+			$out['dripIntervalDays'] = max( 0, (float) $config['dripIntervalDays'] );
+		}
+		if ( isset( $config['sections'] ) ) {
+			$out['sections'] = [];
+			foreach ( array_filter( (array) $config['sections'], 'is_array' ) as $section ) {
+				$clean = [
+					'id'       => sanitize_key( $section['id'] ?? '' ),
+					'title'    => sanitize_text_field( $section['title'] ?? '' ),
+					'videoIds' => array_values( array_intersect( array_map( 'absint', (array) ( $section['videoIds'] ?? [] ) ), $videos ) ),
+				];
+				if ( $lessons ) {
+					$clean['lessonRefs'] = array_values( array_intersect( array_map( 'strval', (array) ( $section['lessonRefs'] ?? [] ) ), $refs ) );
+				}
+				$out['sections'][] = $clean;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Text and file lessons. `videos` stays the list of videos; these sit
+	 * beside it, and `order` says how the two are interleaved.
+	 */
+	private function sanitize_lessons( $lessons ) {
+		$out = [];
+		foreach ( array_filter( (array) $lessons, 'is_array' ) as $lesson ) {
+			$ref  = substr( sanitize_key( $lesson['ref'] ?? '' ), 0, 64 );
+			$kind = $lesson['kind'] ?? '';
+			if ( '' === $ref || isset( $out[ $ref ] ) || ! in_array( $kind, [ 'text', 'file' ], true ) ) {
+				continue;
+			}
+			$title = sanitize_text_field( $lesson['title'] ?? '' );
+			$clean = [ 'ref' => $ref, 'kind' => $kind ];
+			if ( 'text' === $kind ) {
+				$clean['title'] = '' !== $title ? $title : __( 'Untitled lesson', 'trueplayer' );
+				$clean['body']  = wp_kses_post( (string) ( $lesson['body'] ?? '' ) );
+			} else {
+				$file = (string) ( $lesson['fileId'] ?? '' );
+				if ( ! wp_is_uuid( $file ) ) {
+					continue; // Nothing was uploaded for it.
+				}
+				$name              = sanitize_text_field( $lesson['filename'] ?? '' );
+				$clean['title']    = '' !== $title ? $title : $name;
+				$clean['fileId']   = $file;
+				$clean['filename'] = $name;
+				$clean['size']     = absint( $lesson['size'] ?? 0 );
+			}
+			$drip = (array) ( $lesson['drip'] ?? [] );
+			$mode = $drip['mode'] ?? 'none';
+			if ( in_array( $mode, [ 'by_date', 'after_enroll', 'sequential', 'after_previous', 'by_section' ], true ) ) {
+				$clean['drip'] = [
+					'mode' => $mode,
+					'days' => absint( $drip['days'] ?? 0 ),
+					'date' => sanitize_text_field( $drip['date'] ?? '' ),
+				];
+			}
+			$out[ $ref ] = $clean;
+		}
+		return array_values( $out );
+	}
+
+	/** Video ids (numbers) and lesson refs (strings), each exactly once. */
+	private function sanitize_order( $order, array $videos, array $refs ) {
+		$out = [];
+		foreach ( (array) $order as $key ) {
+			if ( is_int( $key ) && in_array( $key, $videos, true ) ) {
+				$out[ 'v' . $key ] = $key;
+			} elseif ( is_string( $key ) && in_array( $key, $refs, true ) ) {
+				$out[ 'l' . $key ] = $key;
+			}
+		}
+		foreach ( $videos as $id ) {
+			$out += [ 'v' . $id => $id ];
+		}
+		foreach ( $refs as $ref ) {
+			$out += [ 'l' . $ref => $ref ];
+		}
+		return array_values( $out );
 	}
 
 	private function to_item( $post ) {

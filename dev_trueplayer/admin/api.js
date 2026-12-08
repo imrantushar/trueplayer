@@ -112,6 +112,12 @@ export const api = {
 	cloudSettings: () => tpcFetch( 'settings' ),
 	cloudSaveSettings: ( body ) => tpcFetch( 'settings', { method: 'POST', body } ),
 	cloudVerify: () => tpcFetch( 'verify', { method: 'POST', body: {} } ),
+	cloudSyncStatus: () => tpcFetch( 'sync' ),
+	cloudSyncBatch: ( offset ) => tpcFetch( 'sync', { method: 'POST', body: { offset } } ),
+	cloudImportBatch: ( cursor, switching = false ) => tpcFetch( 'import', { method: 'POST', body: { cursor, switch: switching } } ),
+	cloudSwitchOff: () => tpcFetch( 'runtime/off', { method: 'POST', body: {} } ),
+	cloudMovableAssignments: () => tpcFetch( 'assignments/move' ),
+	cloudMoveAssignments: () => tpcFetch( 'assignments/move', { method: 'POST', body: {} } ),
 	cloudVideos: ( params = {} ) => tpcFetch( 'cloud/videos?' + new URLSearchParams( params ).toString() ),
 
 	/**

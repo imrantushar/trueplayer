@@ -24,7 +24,7 @@ const quizpressErrorMessage = ( code ) => quizpressErrorMessages()[ code ] || co
  * In admin `preview` mode the config still carries the correct answers, so we
  * grade client-side (no server call, no locking).
  */
-export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, onLocked, preview = false } ) {
+export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, onLocked, onBack, beforeSubmit, preview = false } ) {
 	const [ answers, setAnswers ] = useState( {} );
 	const [ busy, setBusy ] = useState( false );
 	const [ result, setResult ] = useState( null );
@@ -38,6 +38,12 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 		setResetKey( ( k ) => k + 1 );
 	};
 
+	const backButton = result && 'tp_not_watched' === result.code && onBack && (
+		<button type="button" className="tp-quiz-submit" onClick={ onBack }>
+			{ __( 'Back to the video' ) }
+		</button>
+	);
+
 	const isQuizpress = 'quizpress' === quiz.source;
 	const questions   = quiz.questions || [];
 	const setAnswer = ( qid, val ) => setAnswers( ( a ) => ( { ...a, [ qid ]: val } ) );
@@ -45,6 +51,10 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 	const submit = async ( quizpressAttemptId ) => {
 		setBusy( true );
 		try {
+			// The server checks what was watched, so let the last report land first.
+			if ( beforeSubmit && ! preview ) {
+				await beforeSubmit();
+			}
 			// A native quiz's correct answers already sit in the local config in
 			// preview, so grading it locally is just an optimization. A QuizPress
 			// quiz has no local answer key either way — grading truth is always
@@ -74,7 +84,11 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 				onFail( verdict );
 			}
 		} catch ( e ) {
-			setResult( { error: e.message } );
+			const code = e.detail && e.detail.code;
+			setResult( { error: e.message, code } );
+			if ( 'tp_locked' === code ) {
+				setTimeout( () => onLocked(), 1500 );
+			}
 		} finally {
 			setBusy( false );
 		}
@@ -88,7 +102,7 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 			<div className="tp-overlay tp-quiz tp-quiz--quizpress">
 				<div className="tp-quiz-card">
 					<h3 className="tp-quiz-title">{ title }</h3>
-					<QuizpressQuiz key={ resetKey } quizId={ quiz.quizpressId } onAttemptFinished={ submit } />
+					<QuizpressQuiz key={ resetKey } quizId={ quiz.quizpressId } onAttemptFinished={ submit } reusePassed={ ! preview } />
 					{ busy && <p className="tp-quiz-feedback">{ __( 'Checking your result…' ) }</p> }
 					{ result && result.passed && (
 						<p className="tp-quiz-feedback tp-pass tp-quiz-verdict">
@@ -126,6 +140,7 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 								: quizpressErrorMessage( result.error ) }
 						</p>
 					) }
+					{ backButton }
 				</div>
 			</div>
 		);
@@ -179,9 +194,11 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 				) }
 				{ result && result.error && <p className="tp-quiz-feedback tp-fail">{ result.error }</p> }
 
-				<button className="tp-quiz-submit" disabled={ ! answeredAll || busy } onClick={ submit }>
-					{ busy ? __( 'Checking…' ) : __( 'Submit' ) }
-				</button>
+				{ backButton || (
+					<button className="tp-quiz-submit" disabled={ ! answeredAll || busy } onClick={ () => submit() }>
+						{ busy ? __( 'Checking…' ) : __( 'Submit' ) }
+					</button>
+				) }
 			</div>
 		</div>
 	);

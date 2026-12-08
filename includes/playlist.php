@@ -114,6 +114,12 @@ class Playlist {
 		}
 
 		/**
+		 * Lets an addon place its own items among the videos, in the order the
+		 * author gave them (see trueplayer-pro's text and file lessons).
+		 */
+		$items = (array) apply_filters( 'trueplayer/playlist/items', $items, $playlist_id, $cfg );
+
+		/**
 		 * Non-video items attached to this playlist, appended after every
 		 * video rather than interleaved with it: an item's own `position`
 		 * (e.g. trueplayer-pro's assignments addon) only orders it against

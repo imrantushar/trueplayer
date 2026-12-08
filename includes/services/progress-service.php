@@ -24,6 +24,10 @@ class ProgressService {
 	const MAX_RATE = 3;
 	/** Absolute slack added to the per-heartbeat allowance. */
 	const SLACK = 3;
+	/** A longer silence than this was not spent playing: video cannot buffer that far. */
+	const LONGEST_GAP = 300;
+	/** How often the player reports: what is allowed after such a silence. */
+	const REPORT_EVERY = 10;
 
 	public static function table() {
 		global $wpdb;
@@ -159,6 +163,33 @@ class ProgressService {
 		];
 	}
 
+	private static function opened_key( $video_id, Subject $subject ): string {
+		return 'tp_open_' . md5( $video_id . '|' . $subject->type . '|' . $subject->id );
+	}
+
+	/** The player has just loaded this video for this viewer. */
+	public static function mark_opened( $video_id, Subject $subject ) {
+		set_transient( self::opened_key( $video_id, $subject ), time(), DAY_IN_SECONDS );
+	}
+
+	/**
+	 * How long a report can be covering, by this server's clock: the time since
+	 * the viewer's last report, or since the player loaded before the first one.
+	 * A late or bunched report gets all the time that really passed, up to
+	 * LONGEST_GAP. Beyond that the viewer was away, and one report's worth is
+	 * allowed — or yesterday's visit would pay for a whole video today.
+	 */
+	public static function seconds_since_seen( $video_id, Subject $subject ): int {
+		$row  = self::get_row( $video_id, $subject );
+		$seen = ! empty( $row['last_seen'] ) ? (int) strtotime( $row['last_seen'] . ' UTC' ) : 0;
+		if ( ! $seen ) {
+			$seen = (int) get_transient( self::opened_key( $video_id, $subject ) );
+		}
+		$gap = $seen ? time() - $seen : 0;
+		// Never 0: record() reads that as "no limit".
+		return $gap > self::LONGEST_GAP ? self::REPORT_EVERY : max( 1, $gap );
+	}
+
 	/**
 	 * Record a heartbeat delta. Returns the fresh state.
 	 */
@@ -178,6 +209,13 @@ class ProgressService {
 		}
 
 		$duration   = max( 0, (int) $duration );
+		// The browser could call a long video one second long and have "watched"
+		// all of it. Where the length is known here, hold the report to it.
+		$length = self::known_length( $video_id );
+		if ( $length > 0 ) {
+			// A second either way: players and file headers round differently.
+			$duration = min( max( $duration, $length - 1 ), $length + 1 );
+		}
 		$media_time = max( 0, (int) $media_time );
 		$row        = self::get_row( $video_id, $subject );
 		$gating     = self::gating_config( $video_id );
@@ -212,7 +250,7 @@ class ProgressService {
 		$prev_status   = $row['status'] ?? 'in_progress';
 		$prev_percent  = $row ? (float) $row['percent'] : 0.0;
 		$prev_viewed   = $prev_percent >= $threshold;
-		$has_final     = ! empty( $gating['finalQuiz']['questions'] );
+		$has_final     = self::has_final_quiz( $gating );
 		$new_status    = $prev_status;
 		$new_completed = (bool) ( $row['completed'] ?? false );
 		$attempts      = (int) ( $row['attempts'] ?? 0 );
@@ -309,6 +347,33 @@ class ProgressService {
 			]
 		);
 
+		/**
+		 * One progress report as it was applied. TruePlayer Cloud's shadow run listens to
+		 * compare its own answer; nothing here may change what was stored.
+		 */
+		do_action(
+			'trueplayer/progress/recorded',
+			(int) $video_id,
+			[
+				'before' => $row,
+				'input'  => [
+					'ranges'       => array_values( $ranges ),
+					'duration'     => $duration,
+					'media_time'   => $media_time,
+					'real_elapsed' => (int) $real_elapsed,
+				],
+				'after'  => [
+					'ranges'        => $merged,
+					'percent'       => $percent,
+					'status'        => $new_status,
+					'completed'     => $new_completed,
+					'attempts'      => $attempts,
+					'last_position' => $media_time,
+				],
+				'gating' => $gating,
+			]
+		);
+
 		// Analytics collection can be turned off site-wide (Settings → Analytics)
 		// — coverage tracking for gating still runs, but the aggregate
 		// engagement/retention/daily tables are left untouched.
@@ -344,6 +409,32 @@ class ProgressService {
 		}
 
 		return self::state( $video_id, $subject );
+	}
+
+	/**
+	 * The video's length in seconds as the server knows it, or 0. Media Library
+	 * files are read here; addons answer for what they host. Embeds from other
+	 * services stay unknown.
+	 */
+	public static function known_length( $video_id ): int {
+		$raw    = get_post_meta( $video_id, '_trueplayer_config', true );
+		$config = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : [];
+		$src    = (string) ( $config['source']['src'] ?? '' );
+		$file   = '' !== $src ? attachment_url_to_postid( $src ) : 0;
+		$length = $file ? (int) ( wp_get_attachment_metadata( $file )['length'] ?? 0 ) : 0;
+		return (int) apply_filters( 'trueplayer/video/length', $length, (int) $video_id );
+	}
+
+	/**
+	 * Whether a video ends in a quiz that has to be passed. The same test as the player's
+	 * `hasQuizContent()`: a QuizPress quiz is named by id and has no questions of its own.
+	 */
+	public static function has_final_quiz( array $gating ): bool {
+		$quiz = $gating['finalQuiz'] ?? null;
+		if ( ! is_array( $quiz ) ) {
+			return false;
+		}
+		return 'quizpress' === ( $quiz['source'] ?? '' ) ? ! empty( $quiz['quizpressId'] ) : ! empty( $quiz['questions'] );
 	}
 
 	public static function upsert( $video_id, Subject $subject, array $fields ) {
