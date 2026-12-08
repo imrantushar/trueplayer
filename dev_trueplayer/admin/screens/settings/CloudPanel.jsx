@@ -15,13 +15,13 @@ import { api } from '../../api';
  */
 export default function CloudPanel() {
 	const [ cfg, setCfg ] = useState( null );
-	const [ form, setForm ] = useState( { api_url: '', api_key: '', default_access: 'logged_in', bind_ip: false } );
+	const [ form, setForm ] = useState( { api_url: '', api_key: '', default_access: 'logged_in', bind_ip: false, sync_courses: false } );
 	const [ busy, setBusy ] = useState( '' ); // '' | 'save' | 'verify'
 	const [ toast, setToast ] = useState( null );
 
 	const load = ( data ) => {
 		setCfg( data );
-		setForm( ( f ) => ( { ...f, api_url: data.api_url || '', api_key: '', default_access: data.default_access || 'logged_in', bind_ip: !! data.bind_ip } ) );
+		setForm( ( f ) => ( { ...f, api_url: data.api_url || '', api_key: '', default_access: data.default_access || 'logged_in', bind_ip: !! data.bind_ip, sync_courses: !! data.sync_courses } ) );
 	};
 
 	useEffect( () => {
@@ -127,7 +127,88 @@ export default function CloudPanel() {
 				</Card>
 			) }
 
+			{ cfg.connected && <CourseSync enabled={ !! cfg.sync_courses } checked={ form.sync_courses } onToggle={ ( v ) => set( { sync_courses: !! v } ) } onSave={ save } saving={ busy === 'save' } /> }
+
 			{ toast && <Toast tone={ toast.tone } message={ toast.message } onDismiss={ () => setToast( null ) } /> }
 		</div>
+	);
+}
+
+/**
+ * Copies quiz and drip settings, and playlists made only of Cloud videos, to TruePlayer Cloud.
+ * `checked` is the switch as shown; `enabled` is what the server has saved.
+ */
+function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
+	const [ status, setStatus ] = useState( null );
+	const [ running, setRunning ] = useState( false );
+	const [ result, setResult ] = useState( null );
+	const [ error, setError ] = useState( '' );
+
+	const refresh = () => api.cloudSyncStatus().then( setStatus ).catch( () => {} );
+	useEffect( () => {
+		refresh();
+	}, [ enabled ] );
+
+	const run = async () => {
+		setRunning( true );
+		setError( '' );
+		setResult( null );
+		const total = { videos: 0, playlists: 0, removed: 0, skipped: [], failed: [] };
+		try {
+			let offset = 0;
+			while ( offset !== null ) {
+				const r = await api.cloudSyncBatch( offset );
+				total.videos += r.videos;
+				total.playlists += r.playlists;
+				total.removed += r.removed;
+				total.skipped.push( ...r.skipped );
+				total.failed.push( ...r.failed );
+				offset = r.next;
+			}
+			setResult( total );
+		} catch ( e ) {
+			setError( e.message );
+		} finally {
+			setRunning( false );
+			refresh();
+		}
+	};
+
+	const why = {
+		mixed: __( 'has videos that are not on TruePlayer Cloud' ),
+		duplicate: __( 'plays the same Cloud video twice' ),
+	};
+	// After a run its own list says what failed; otherwise show what background sends left behind.
+	const failed = result ? result.failed : status?.errors || [];
+
+	return (
+		<Card className="p-6">
+			<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Course sync' ) }</h3>
+			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site.' ) }</p>
+			<div className="mt-4">
+				<Toggle checked={ checked } onChange={ onToggle } label={ __( 'Copy course settings to TruePlayer Cloud' ) } />
+			</div>
+			<div className="flex gap-2 mt-4">
+				<Button onClick={ onSave } disabled={ saving || running || checked === enabled }>{ saving ? __( 'Saving…' ) : __( 'Save' ) }</Button>
+				<Button variant="secondary" onClick={ run } disabled={ ! enabled || running }>{ running ? __( 'Syncing…' ) : __( 'Sync now' ) }</Button>
+			</div>
+			{ status?.lastFull > 0 && (
+				<p className="text-sm text-muted mt-3">{ __( 'Last full sync:' ) } { new Date( status.lastFull * 1000 ).toLocaleString() }</p>
+			) }
+			{ result && (
+				<p className="text-sm mt-3">{ `${ __( 'Videos sent:' ) } ${ result.videos } · ${ __( 'Playlists sent:' ) } ${ result.playlists } · ${ __( 'Removed:' ) } ${ result.removed }` }</p>
+			) }
+			{ result?.skipped.length > 0 && (
+				<ul className="text-sm text-muted mt-2">
+					{ result.skipped.map( ( s, i ) => <li key={ i }>{ `“${ s.title }” ${ __( 'stays on this site only: it' ) } ${ why[ s.reason ] || s.reason }.` }</li> ) }
+				</ul>
+			) }
+			{ failed.length > 0 && (
+				<ul className="text-sm text-red-600 mt-2">
+					{ failed.slice( 0, 10 ).map( ( f, i ) => <li key={ i }>{ `“${ f.title }”: ${ f.message }` }</li> ) }
+				</ul>
+			) }
+			{ error && <p className="text-sm text-red-600 mt-3">{ error }</p> }
+		</Card>
 	);
 }

@@ -112,6 +112,8 @@ export const api = {
 	cloudSettings: () => tpcFetch( 'settings' ),
 	cloudSaveSettings: ( body ) => tpcFetch( 'settings', { method: 'POST', body } ),
 	cloudVerify: () => tpcFetch( 'verify', { method: 'POST', body: {} } ),
+	cloudSyncStatus: () => tpcFetch( 'sync' ),
+	cloudSyncBatch: ( offset ) => tpcFetch( 'sync', { method: 'POST', body: { offset } } ),
 	cloudVideos: ( params = {} ) => tpcFetch( 'cloud/videos?' + new URLSearchParams( params ).toString() ),
 
 	/**
