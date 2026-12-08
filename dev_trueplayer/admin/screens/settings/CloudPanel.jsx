@@ -222,7 +222,75 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving, switched, onS
 			{ status?.progress && ! switched && <ProgressCheck report={ status.progress } /> }
 			{ enabled && ! switched && <LearnerHistory /> }
 			{ enabled && <CloudDecides switched={ switched } onChange={ onSwitched } /> }
+			{ enabled && <AssignmentMove /> }
 		</Card>
+	);
+}
+
+// Moves submissions made on this site to Cloud. Shown only when there are some to deal with.
+function AssignmentMove() {
+	const [ found, setFound ] = useState( null );
+	const [ running, setRunning ] = useState( false );
+	const [ moved, setMoved ] = useState( 0 );
+	const [ error, setError ] = useState( '' );
+
+	const refresh = () => api.cloudMovableAssignments().then( setFound ).catch( () => {} );
+	useEffect( () => {
+		refresh();
+	}, [] );
+
+	const waiting = found?.waiting || [];
+	const kept = found?.kept || [];
+	if ( ! waiting.length && ! kept.length && ! moved && ! error ) {
+		return null;
+	}
+	const total = waiting.reduce( ( n, a ) => n + a.count, 0 );
+
+	const run = async () => {
+		// eslint-disable-next-line no-alert
+		if ( ! window.confirm( __( 'Move these submissions and their files to TruePlayer Cloud? New submissions and grades for these assignments will be kept there. This cannot be undone from here.' ) ) ) {
+			return;
+		}
+		setRunning( true );
+		setError( '' );
+		setMoved( 0 );
+		try {
+			let r;
+			do {
+				r = await api.cloudMoveAssignments();
+				const { sent } = r;
+				setMoved( ( n ) => n + sent );
+			} while ( r.left > 0 && r.sent > 0 );
+		} catch ( e ) {
+			setError( e.message );
+		} finally {
+			setRunning( false );
+			refresh();
+		}
+	};
+
+	return (
+		<div className="mt-5 pt-4 border-t border-gray-100">
+			<h4 className="text-sm font-semibold text-gray-900 !mb-1">{ __( 'Assignment submissions' ) }</h4>
+			<p className="text-sm text-muted">{ __( 'Submissions made on this site for assignments in Cloud courses can be moved to TruePlayer Cloud, with their files, notes and grades. The copies on this server are kept.' ) }</p>
+			{ waiting.length > 0 && (
+				<>
+					<ul className="text-sm text-muted mt-2">
+						{ waiting.map( ( a ) => <li key={ a.id }>{ `“${ a.title }”: ${ a.count }` }</li> ) }
+					</ul>
+					<div className="mt-3">
+						<Button variant="secondary" onClick={ run } disabled={ running }>{ running ? __( 'Moving…' ) : `${ __( 'Move submissions to Cloud' ) } (${ total })` }</Button>
+					</div>
+				</>
+			) }
+			{ moved > 0 && <p className="text-sm mt-3" role="status">{ `${ __( 'Submissions moved:' ) } ${ moved }` }</p> }
+			{ kept.length > 0 && (
+				<ul className="text-sm text-muted mt-2">
+					{ kept.map( ( k, i ) => <li key={ i }>{ `“${ k.title }” ${ __( 'stays on this site:' ) } ${ k.reason }.` }</li> ) }
+				</ul>
+			) }
+			{ error && <p className="text-sm text-red-600 mt-3" role="alert">{ error }</p> }
+		</div>
 	);
 }
 
