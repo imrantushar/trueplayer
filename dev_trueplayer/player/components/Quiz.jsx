@@ -88,7 +88,7 @@ export default function Quiz( { videoId, gateId, quiz, title, onPass, onFail, on
 			<div className="tp-overlay tp-quiz tp-quiz--quizpress">
 				<div className="tp-quiz-card">
 					<h3 className="tp-quiz-title">{ title }</h3>
-					<QuizpressQuiz key={ resetKey } quizId={ quiz.quizpressId } onAttemptFinished={ submit } />
+					<QuizpressQuiz key={ resetKey } quizId={ quiz.quizpressId } onAttemptFinished={ submit } reusePassed={ ! preview } />
 					{ busy && <p className="tp-quiz-feedback">{ __( 'Checking your result…' ) }</p> }
 					{ result && result.passed && (
 						<p className="tp-quiz-feedback tp-pass tp-quiz-verdict">

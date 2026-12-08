@@ -70,7 +70,7 @@ const AnswerWidgetFallback = () => (
  * there — TruePlayer only asks GradingService to re-verify pass/fail once
  * an attempt finishes (see Quiz.jsx's `submit`).
  */
-export default function QuizpressQuiz( { quizId, onAttemptFinished } ) {
+export default function QuizpressQuiz( { quizId, onAttemptFinished, reusePassed = false } ) {
 	const [ phase, setPhase ] = useState( 'loading' ); // loading | login_required | unavailable | start | taking | finishing | done
 	const [ quizMeta, setQuizMeta ] = useState( null );
 	const [ attempts, setAttempts ] = useState( [] );
@@ -97,8 +97,18 @@ export default function QuizpressQuiz( { quizId, onAttemptFinished } ) {
 				if ( cancelled ) {
 					return;
 				}
+				const list = Array.isArray( attemptList ) ? attemptList : [];
+				// Passed already — graded by a reviewer since, or the check after
+				// finishing never arrived. It still has to count: QuizPress may
+				// allow no further attempt to pass it with.
+				const passed = reusePassed && list.find( ( a ) => 'passed' === a.attempt_status );
+				if ( passed && onAttemptFinished ) {
+					setPhase( 'done' );
+					onAttemptFinished( passed.attempt_id );
+					return;
+				}
 				setQuizMeta( meta || {} );
-				setAttempts( Array.isArray( attemptList ) ? attemptList : [] );
+				setAttempts( list );
 				setPhase( 'start' );
 			} )
 			.catch( () => {
