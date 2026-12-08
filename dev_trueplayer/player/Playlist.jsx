@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import Player from './Player';
 import AssignmentPanel from './components/AssignmentPanel';
+import LessonPanel, { lessonRequest } from './components/LessonPanel';
 import { resolveCustomize } from './customize';
 import { normalizeConfig } from '@Utils/audio';
 import { __, __sprintf } from '@Utils/translation';
@@ -87,6 +88,17 @@ export default function Playlist( { data } ) {
 	const containerRef = useRef( null );
 	const item = items[ active ];
 
+	// Which text and file lessons this visitor has marked complete.
+	const [ done, setDone ] = useState( [] );
+	const markDone = ( ref ) => setDone( ( list ) => ( list.includes( ref ) ? list : [ ...list, ref ] ) );
+	useEffect( () => {
+		const lesson = items.find( ( it ) => 'lesson' === it.type );
+		if ( lesson ) {
+			lessonRequest( lesson.endpoint ).then( ( r ) => ( r.completed || [] ).forEach( markDone ) ).catch( () => {} );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
+
 	useEffect( () => {
 		if ( booted || initial.strategy !== 'onvisible' || ! ( 'IntersectionObserver' in window ) ) {
 			return;
@@ -156,7 +168,16 @@ export default function Playlist( { data } ) {
 			<div className="tp-pl-body">
 				<div className="tp-pl-main">
 					<div className="trueplayer-mount">
-						{ 'assignment' === item.type ? (
+						{ 'lesson' === item.type ? (
+							<LessonPanel
+								key={ item.ref }
+								endpoint={ item.endpoint }
+								lessonRef={ item.ref }
+								title={ item.title }
+								completed={ done.includes( item.ref ) }
+								onComplete={ markDone }
+							/>
+						) : 'assignment' === item.type ? (
 							<AssignmentPanel assignmentId={ item.assignmentId } title={ item.title } />
 						) : booted ? (
 							<Player
@@ -179,10 +200,19 @@ export default function Playlist( { data } ) {
 				<div className="tp-pl-list">
 					{ items.map( ( it, i ) => {
 						const isAssignment = 'assignment' === it.type;
-						const itemKey = isAssignment ? `a${ it.assignmentId }` : it.videoId;
+						const isLesson = 'lesson' === it.type;
+						const itemKey = isAssignment ? `a${ it.assignmentId }` : isLesson ? it.ref : it.videoId;
 						return (
 							<button key={ itemKey } className={ `tp-pl-item ${ i === active ? 'is-active' : '' }` } onClick={ () => pick( i ) }>
-								{ isAssignment ? (
+								{ isLesson ? (
+									<span className="tp-pl-icon" aria-hidden="true">
+										{ 'file' === it.kind ? (
+											<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" /></svg>
+										) : (
+											<svg viewBox="0 0 24 24"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z" /></svg>
+										) }
+									</span>
+								) : isAssignment ? (
 									<span className="tp-pl-icon tp-pl-icon--assignment" aria-hidden="true">
 										<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5z" /><path d="M4 20.5A2.5 2.5 0 016.5 18H20" /></svg>
 									</span>
@@ -200,6 +230,7 @@ export default function Playlist( { data } ) {
 										{ it.title || ( isAssignment ? __( 'Assignment' ) : __sprintf( 'Video %d', i + 1 ) ) }
 									</span>
 								) }
+								{ isLesson && done.includes( it.ref ) && <span className="tp-pl-done" role="img" aria-label={ __( 'Completed' ) }>✓</span> }
 							</button>
 						);
 					} ) }

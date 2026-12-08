@@ -1857,6 +1857,63 @@
 	background: var( --tp-accent );
 	color: #fff;
 }
+.tp-pl-done {
+	margin-left: auto;
+	color: #16a34a;
+	font-weight: 700;
+}
+/* A text or file lesson, shown where the player would be. */
+.tp-lesson {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 24px;
+	border: 1px solid rgba( 0, 0, 0, 0.1 );
+	border-radius: 8px;
+	background: #fff;
+	color: #1f2937;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.tp-lesson-title {
+	margin: 0 0 16px;
+	font-size: 20px;
+	color: #111827;
+}
+.tp-lesson-body {
+	margin-bottom: 16px;
+}
+.tp-lesson button {
+	display: inline-block;
+	margin: 0 8px 0 0;
+	padding: 10px 16px;
+	border: 1px solid var( --tp-accent );
+	border-radius: 6px;
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
+}
+.tp-lesson .tp-lesson-file {
+	display: block;
+	margin-bottom: 16px;
+	background: #fff;
+	color: var( --tp-accent );
+}
+.tp-lesson .tp-lesson-complete {
+	background: var( --tp-accent );
+	color: #fff;
+}
+.tp-lesson .tp-lesson-complete:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+.tp-lesson-done {
+	margin: 0;
+	color: #16a34a;
+	font-weight: 600;
+}
+.tp-lesson-error {
+	color: #b91c1c;
+}
 .tp-pl-thumb {
 	width: 72px;
 	height: 44px;
