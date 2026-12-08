@@ -184,7 +184,7 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 	return (
 		<Card className="p-6">
 			<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Course sync' ) }</h3>
-			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site.' ) }</p>
+			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site. While this is on, viewing progress on Cloud videos is also sent, without saying who watched, so the two can be compared.' ) }</p>
 			<div className="mt-4">
 				<Toggle checked={ checked } onChange={ onToggle } label={ __( 'Copy course settings to TruePlayer Cloud' ) } />
 			</div>
@@ -209,6 +209,30 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 				</ul>
 			) }
 			{ error && <p className="text-sm text-red-600 mt-3">{ error }</p> }
+			{ status?.progress && <ProgressCheck report={ status.progress } /> }
 		</Card>
+	);
+}
+
+// Whether Cloud, given the same viewing reports, reaches the same answers as this site.
+function ProgressCheck( { report } ) {
+	const { days, compared, differed, stale, differences } = report;
+	return (
+		<div className="mt-5 pt-4 border-t border-gray-100">
+			<h4 className="text-sm font-semibold text-gray-900 !mb-1">{ __( 'Progress check' ) } { `(${ days } ${ __( 'days' ) })` }</h4>
+			{ compared + stale === 0 ? (
+				<p className="text-sm text-muted">{ __( 'Nothing compared yet. Watch a Cloud video, then reopen this screen.' ) }</p>
+			) : (
+				<p className="text-sm">{ `${ __( 'Reports compared:' ) } ${ compared } · ${ __( 'Different:' ) } ${ differed }` }</p>
+			) }
+			{ stale > 0 && (
+				<p className="text-sm text-muted">{ `${ __( 'Not compared because Cloud’s settings were out of date:' ) } ${ stale }. ${ __( 'Run Sync now.' ) }` }</p>
+			) }
+			{ differences.length > 0 && (
+				<ul className="text-sm text-red-600 mt-2">
+					{ differences.slice( 0, 10 ).map( ( d, i ) => <li key={ i }>{ `“${ d.title }”: ${ d.fields.join( ', ' ) }` }</li> ) }
+				</ul>
+			) }
+		</div>
 	);
 }
