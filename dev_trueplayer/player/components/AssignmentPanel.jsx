@@ -19,10 +19,12 @@ export default function AssignmentPanel( { assignmentId, title } ) {
 
 	useEffect( () => {
 		rest.get( `assignments/${ assignmentId }` ).then( setAssignment ).catch( () => setAssignment( { config: {} } ) );
-		rest.get( `assignments/${ assignmentId }/submission` ).then( ( r ) => setSubmission( r.submission || null ) ).catch( () => setSubmission( null ) );
+		setSubmission( null );
 		setFile( null );
 		setNote( '' );
 		setError( '' );
+		// Say so when the earlier submission cannot be read, rather than look as if there is none.
+		rest.get( `assignments/${ assignmentId }/submission` ).then( ( r ) => setSubmission( r.submission || null ) ).catch( ( e ) => setError( e.message ) );
 	}, [ assignmentId ] );
 
 	const submit = async ( e ) => {

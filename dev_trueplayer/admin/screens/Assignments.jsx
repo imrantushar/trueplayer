@@ -19,12 +19,16 @@ function SubmissionRow( { submission, onGraded } ) {
 	const [ score, setScore ] = useState( submission.score ?? '' );
 	const [ feedback, setFeedback ] = useState( submission.feedback || '' );
 	const [ saving, setSaving ] = useState( false );
+	const [ error, setError ] = useState( '' );
 
 	const save = async () => {
 		setSaving( true );
+		setError( '' );
 		try {
 			const updated = await api.gradeSubmission( submission.id, parseFloat( score ) || 0, feedback );
 			onGraded( updated );
+		} catch ( e ) {
+			setError( e.message );
 		} finally {
 			setSaving( false );
 		}
@@ -57,6 +61,7 @@ function SubmissionRow( { submission, onGraded } ) {
 				</Field>
 				<Button onClick={ save } disabled={ saving }>{ saving ? __( 'Saving…' ) : __( 'Save grade' ) }</Button>
 			</div>
+			{ error && <p className="text-sm text-red-600 mt-2" role="alert">{ error }</p> }
 		</Card>
 	);
 }
@@ -70,10 +75,12 @@ function Editor( { assignment, onBack, onSaved, onEditState } ) {
 	const [ saved, setSaved ] = useState( false );
 	const [ toolbarSlot, setToolbarSlot ] = useState( null );
 	const [ submissions, setSubmissions ] = useState( null );
+	const [ loadError, setLoadError ] = useState( '' );
 
 	useEffect( () => { setToolbarSlot( document.getElementById( 'tp-topbar-slot' ) ); }, [] );
 	useEffect( () => {
-		api.getAssignmentSubmissions( assignment.id ).then( setSubmissions ).catch( () => setSubmissions( [] ) );
+		setLoadError( '' );
+		api.getAssignmentSubmissions( assignment.id ).then( setSubmissions ).catch( ( e ) => setLoadError( e.message ) );
 	}, [ assignment.id ] );
 
 	useEffect( () => { onEditState && onEditState( { title, dirty, onBack, onTitleChange: setTitleDirty } ); }, [ title, dirty ] );
@@ -145,7 +152,8 @@ function Editor( { assignment, onBack, onSaved, onEditState } ) {
 							<Badge tone="gray">{ __sprintf( '%1$d / %2$d graded', gradedCount, submissions.length ) }</Badge>
 						) }
 					</div>
-					{ null === submissions && <p className="text-sm text-gray-400">{ __( 'Loading…' ) }</p> }
+					{ null === submissions && ! loadError && <p className="text-sm text-gray-400">{ __( 'Loading…' ) }</p> }
+					{ loadError && <p className="text-sm text-red-600" role="alert">{ loadError }</p> }
 					{ submissions && 0 === submissions.length && <p className="text-sm text-gray-400">{ __( 'No submissions yet.' ) }</p> }
 					<div className="space-y-3">
 						{ ( submissions || [] ).map( ( s ) => (
@@ -190,7 +198,12 @@ export default function Assignments( { onEditState } ) {
 		if ( ! window.confirm( __( 'Delete this assignment? Every submission for it is deleted too.' ) ) ) {
 			return;
 		}
-		await api.deleteAssignment( id );
+		try {
+			await api.deleteAssignment( id );
+		} catch ( e ) {
+			// eslint-disable-next-line no-alert
+			window.alert( e.message );
+		}
 		load();
 	};
 

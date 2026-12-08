@@ -184,7 +184,7 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 	return (
 		<Card className="p-6">
 			<h3 className="font-semibold text-gray-900 !mb-1">{ __( 'Course sync' ) }</h3>
-			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site. While this is on, viewing progress and quiz answers on Cloud videos are also sent, without saying who watched or answered, so the two can be compared.' ) }</p>
+			<p className="text-sm text-muted">{ __( 'Copies quiz settings (including the correct answers), drip rules and Cloud-only playlists to your TruePlayer Cloud account. Quizzes and drip keep running on this site. Files learners submit for assignments in those playlists are stored in TruePlayer Cloud. While this is on, viewing progress and quiz answers on Cloud videos are also sent, without saying who watched or answered, so the two can be compared.' ) }</p>
 			<div className="mt-4">
 				<Toggle checked={ checked } onChange={ onToggle } label={ __( 'Copy course settings to TruePlayer Cloud' ) } />
 			</div>
