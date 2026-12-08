@@ -1103,6 +1103,16 @@ export default function Player( { videoId, config, title = '', preview = false, 
 		passedCheckpoints.current = new Set();
 		if ( coverageRef.current ) {
 			coverageRef.current.newSession();
+			coverageRef.current.reset();
+		}
+		seek( 0 );
+		providerRef.current.play();
+	};
+	// The server would not mark the quiz because too little had been watched.
+	const onQuizBack = () => {
+		setActiveQuiz( null );
+		if ( coverageRef.current ) {
+			coverageRef.current.reset();
 		}
 		seek( 0 );
 		providerRef.current.play();
@@ -1351,6 +1361,8 @@ export default function Player( { videoId, config, title = '', preview = false, 
 					onPass={ onQuizPass }
 					onFail={ onQuizFail }
 					onLocked={ onQuizLocked }
+					onBack={ onQuizBack }
+					beforeSubmit={ () => coverageRef.current && coverageRef.current.flush( false, false ) }
 				/>
 			) }
 

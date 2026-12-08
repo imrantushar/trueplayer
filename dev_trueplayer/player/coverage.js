@@ -20,6 +20,7 @@ export class CoverageTracker {
 		this.lastFlush = Date.now();
 		this.frontier = 0; // max marked second — used for anti-skip
 		this.timer = null;
+		this.queue = Promise.resolve(); // heartbeats, one at a time
 	}
 
 	/** Called on every timeupdate while playing. */
@@ -50,6 +51,15 @@ export class CoverageTracker {
 	/** Player calls this when a fresh play-session starts (initial play / replay). */
 	newSession() {
 		this.sessionStarted = false;
+	}
+
+	/**
+	 * Forget what was already counted, for a re-watch: the server has wiped (or
+	 * never received) it, so it has to be sent again.
+	 */
+	reset() {
+		this.watched.clear();
+		this.unsent.clear();
 	}
 
 	/** After a legitimate seek, resync the reference time. */
@@ -99,7 +109,18 @@ export class CoverageTracker {
 	 *                            that is about to act on the result (grading a
 	 *                            quiz) must pass false and await this.
 	 */
-	async flush( final = false, useBeacon = final ) {
+	flush( final = false, useBeacon = final ) {
+		// Unload cannot wait. Everything else goes in turn, because two reports
+		// arriving together can overwrite each other on the server, and awaiting
+		// this then means every earlier report has been applied.
+		if ( useBeacon ) {
+			return this.send( final, true );
+		}
+		this.queue = this.queue.then( () => this.send( final, false ) ).catch( () => {} );
+		return this.queue;
+	}
+
+	async send( final, useBeacon ) {
 		if ( this.preview ) {
 			this.unsent.clear();
 			return;
