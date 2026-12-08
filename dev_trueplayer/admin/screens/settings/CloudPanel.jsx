@@ -210,7 +210,65 @@ function CourseSync( { enabled, checked, onToggle, onSave, saving } ) {
 			) }
 			{ error && <p className="text-sm text-red-600 mt-3">{ error }</p> }
 			{ status?.progress && <ProgressCheck report={ status.progress } /> }
+			{ enabled && <LearnerHistory /> }
 		</Card>
+	);
+}
+
+// Copies who watched what, and quiz attempts, ahead of Cloud taking over those decisions.
+function LearnerHistory() {
+	const [ running, setRunning ] = useState( false );
+	const [ result, setResult ] = useState( null );
+	const [ error, setError ] = useState( '' );
+
+	const run = async () => {
+		setRunning( true );
+		setError( '' );
+		setResult( null );
+		try {
+			let r = { next: null };
+			do {
+				r = await api.cloudImportBatch( r.next );
+			} while ( r.next );
+			setResult( r );
+		} catch ( e ) {
+			setError( e.message );
+		} finally {
+			setRunning( false );
+		}
+	};
+
+	const rows = [
+		[ 'progress', __( 'Viewing records' ) ],
+		[ 'completed', __( 'Completed' ) ],
+		[ 'locked', __( 'Locked' ) ],
+		[ 'watched_seconds', __( 'Seconds watched' ) ],
+		[ 'attempts', __( 'Quiz attempts' ) ],
+		[ 'passed', __( 'Passed attempts' ) ],
+	];
+	const matches = result && rows.every( ( [ key ] ) => result.site[ key ] === result.cloud[ key ] );
+
+	return (
+		<div className="mt-5 pt-4 border-t border-gray-100">
+			<h4 className="text-sm font-semibold text-gray-900 !mb-1">{ __( 'Learner history' ) }</h4>
+			<p className="text-sm text-muted">{ __( 'Copies viewing progress and quiz answers on Cloud videos to your TruePlayer Cloud account, with each learner’s user number on this site, or an anonymous id for guests. Names and email addresses are not sent. Nothing changes for viewers: this site still decides. Run it again to bring the copy up to date.' ) }</p>
+			<div className="mt-3">
+				<Button variant="secondary" onClick={ run } disabled={ running }>{ running ? __( 'Copying…' ) : __( 'Copy learner history' ) }</Button>
+			</div>
+			{ result && (
+				<>
+					<p className={ `text-sm mt-3 ${ matches ? '' : 'text-red-600' }` } role="status">
+						{ matches ? __( 'Copied. Cloud’s totals match this site.' ) : __( 'The totals differ. Someone may have been watching while it ran: run it again.' ) }
+					</p>
+					<ul className="text-sm text-muted mt-1">
+						{ rows.map( ( [ key, label ] ) => (
+							<li key={ key }>{ `${ label }: ${ result.site[ key ] }` }{ result.site[ key ] !== result.cloud[ key ] && ` (${ __( 'in Cloud:' ) } ${ result.cloud[ key ] })` }</li>
+						) ) }
+					</ul>
+				</>
+			) }
+			{ error && <p className="text-sm text-red-600 mt-3" role="alert">{ error }</p> }
+		</div>
 	);
 }
 
