@@ -159,6 +159,30 @@ class ProgressService {
 		];
 	}
 
+	private static function opened_key( $video_id, Subject $subject ): string {
+		return 'tp_open_' . md5( $video_id . '|' . $subject->type . '|' . $subject->id );
+	}
+
+	/** The player has just loaded this video for this viewer. */
+	public static function mark_opened( $video_id, Subject $subject ) {
+		set_transient( self::opened_key( $video_id, $subject ), time(), DAY_IN_SECONDS );
+	}
+
+	/**
+	 * How long a report can be covering, by this server's clock: the time since
+	 * the viewer's last report, or since the player loaded before the first one.
+	 * A late or bunched report gets all the time that really passed.
+	 */
+	public static function seconds_since_seen( $video_id, Subject $subject ): int {
+		$row  = self::get_row( $video_id, $subject );
+		$seen = ! empty( $row['last_seen'] ) ? (int) strtotime( $row['last_seen'] . ' UTC' ) : 0;
+		if ( ! $seen ) {
+			$seen = (int) get_transient( self::opened_key( $video_id, $subject ) );
+		}
+		// Never 0: record() reads that as "no limit".
+		return $seen ? max( 1, time() - $seen ) : 1;
+	}
+
 	/**
 	 * Record a heartbeat delta. Returns the fresh state.
 	 */

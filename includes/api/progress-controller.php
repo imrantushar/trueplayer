@@ -14,8 +14,8 @@ use TruePlayer\Services\ProgressService;
 /**
  * POST /trueplayer/v1/progress
  *
- * Heartbeat endpoint. Body: { video, ranges:[[s,e],…], duration, mediaTime,
- * realElapsed }. The server merges coverage, applies anti-cheat, recomputes
+ * Heartbeat endpoint. Body: { video, ranges:[[s,e],…], duration, mediaTime }.
+ * The server times the reports itself, merges coverage, applies anti-cheat, recomputes
  * percent, and returns fresh state. Public (nonce-protected).
  */
 class ProgressController extends WP_REST_Controller {
@@ -49,7 +49,8 @@ class ProgressController extends WP_REST_Controller {
 		$ranges       = isset( $body['ranges'] ) && is_array( $body['ranges'] ) ? $body['ranges'] : [];
 		$duration     = isset( $body['duration'] ) ? (int) $body['duration'] : 0;
 		$media_time   = isset( $body['mediaTime'] ) ? (int) $body['mediaTime'] : 0;
-		$real_elapsed = isset( $body['realElapsed'] ) ? (int) $body['realElapsed'] : 0;
+		// Not the browser's `realElapsed`: it decides how much one report may add.
+		$real_elapsed = ProgressService::seconds_since_seen( $video_id, $subject );
 		$plays        = isset( $body['plays'] ) && is_array( $body['plays'] ) ? $body['plays'] : [];
 		$session_start = ! empty( $body['sessionStart'] );
 
