@@ -309,6 +309,33 @@ class ProgressService {
 			]
 		);
 
+		/**
+		 * One progress report as it was applied. TruePlayer Cloud's shadow run listens to
+		 * compare its own answer; nothing here may change what was stored.
+		 */
+		do_action(
+			'trueplayer/progress/recorded',
+			(int) $video_id,
+			[
+				'before' => $row,
+				'input'  => [
+					'ranges'       => array_values( $ranges ),
+					'duration'     => $duration,
+					'media_time'   => $media_time,
+					'real_elapsed' => (int) $real_elapsed,
+				],
+				'after'  => [
+					'ranges'        => $merged,
+					'percent'       => $percent,
+					'status'        => $new_status,
+					'completed'     => $new_completed,
+					'attempts'      => $attempts,
+					'last_position' => $media_time,
+				],
+				'gating' => $gating,
+			]
+		);
+
 		// Analytics collection can be turned off site-wide (Settings → Analytics)
 		// — coverage tracking for gating still runs, but the aggregate
 		// engagement/retention/daily tables are left untouched.
