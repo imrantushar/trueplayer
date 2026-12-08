@@ -194,12 +194,14 @@ class PlaylistsController extends WP_REST_Controller {
 	private function to_item( $post ) {
 		$raw = get_post_meta( $post->ID, '_trueplayer_playlist', true );
 		$cfg = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true ) : [];
-		return [
+		$item = [
 			'id'        => $post->ID,
 			'title'     => $post->post_title,
 			'shortcode' => sprintf( '[trueplayer_playlist id="%d"]', $post->ID ),
 			'config'    => is_array( $cfg ) ? $cfg : [],
 			'modified'  => $post->post_modified_gmt,
 		];
+		/** Filters one playlist as the admin list and editor see it. */
+		return (array) apply_filters( 'trueplayer/playlist/admin_item', $item, $post->ID );
 	}
 }

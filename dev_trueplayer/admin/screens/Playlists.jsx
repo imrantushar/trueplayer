@@ -80,8 +80,75 @@ function legacyCopy( text ) {
 	return ok;
 }
 
+/**
+ * A course made in the TruePlayer Cloud dashboard. This site holds a copy to
+ * show it; changes are made in the dashboard and collected from there.
+ */
+function CloudCourse( { playlist, onBack, onEditState } ) {
+	const { config = {}, cloud } = playlist;
+	const lessons = Object.fromEntries( ( config.lessons || [] ).map( ( l ) => [ l.ref, l ] ) );
+
+	useEffect( () => {
+		onEditState && onEditState( { title: playlist.title, dirty: false, onBack, onTitleChange: () => {} } );
+		return () => onEditState && onEditState( null );
+	}, [] );
+
+	return (
+		<Card className="p-6">
+			<h3 className="font-semibold text-ink !mb-2">{ playlist.title }</h3>
+			<p className="text-sm text-gray-500 mb-4">{ __( 'This course is made and edited in TruePlayer Cloud. Changes made there appear here within a minute.' ) }</p>
+			<ol className="space-y-2 mb-4">
+				{ orderOf( config ).map( ( key, i ) => (
+					<li key={ key } className="flex items-center gap-2 border border-line rounded-md p-2 bg-white text-sm">
+						<span className="text-xs text-gray-400 w-4 text-center">{ i + 1 }</span>
+						<span className="flex-1 truncate">{ lessons[ key ]?.title || cloud.titles?.[ key ] }</span>
+						<Badge tone="brand">{ lessons[ key ] ? ( 'file' === lessons[ key ].kind ? __( 'File' ) : __( 'Text' ) ) : __( 'Video' ) }</Badge>
+					</li>
+				) ) }
+			</ol>
+			<p className="text-sm mb-4"><code>{ playlist.shortcode }</code></p>
+			{ cloud.editUrl && (
+				<a className="text-sm font-medium" href={ cloud.editUrl } target="_blank" rel="noreferrer">{ __( 'Edit in Cloud' ) }</a>
+			) }
+		</Card>
+	);
+}
+
+/** Hands this course to the TruePlayer Cloud dashboard, where it is edited from then on. */
+function MoveToCloud( { id, dirty, onMoved } ) {
+	const [ busy, setBusy ] = useState( false );
+	const [ error, setError ] = useState( '' );
+
+	const move = async () => {
+		if ( ! window.confirm( __( 'Move this course to TruePlayer Cloud? Learners keep their progress. From then on it is edited in the Cloud dashboard, and its videos and assignments can no longer be changed here. This cannot be undone.' ) ) ) {
+			return;
+		}
+		setBusy( true );
+		setError( '' );
+		try {
+			await api.moveCourseToCloud( id );
+			onMoved();
+		} catch ( e ) {
+			setError( e?.message || __( 'The course could not be moved.' ) );
+			setBusy( false );
+		}
+	};
+
+	return (
+		<div className="mt-4 pt-4 border-t border-line">
+			<Button size="sm" onClick={ move } disabled={ busy || dirty }>{ busy ? __( 'Moving…' ) : __( 'Move to TruePlayer Cloud' ) }</Button>
+			{ dirty && <p className="text-xs text-gray-500 mt-2">{ __( 'Save your changes first.' ) }</p> }
+			{ error && <p className="text-xs text-red-600 mt-2">{ error }</p> }
+		</div>
+	);
+}
+
 // The playlist editor, reused by the combined Videos screen (Library).
-export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState } ) {
+export function PlaylistEditor( props ) {
+	return props.playlist.cloud ? <CloudCourse { ...props } /> : <LocalPlaylistEditor { ...props } />;
+}
+
+function LocalPlaylistEditor( { playlist, videos, onBack, onSaved, onEditState } ) {
 	const [ title, setTitle ] = useState( playlist.title );
 	const [ config, setConfig ] = useState( { layout: 'sidebar', videos: [], autoplayNext: true, showTitles: true, ...( playlist.config || {} ) } );
 	const [ saving, setSaving ] = useState( false );
@@ -329,6 +396,7 @@ export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState
 							{ copied ? <span className="inline-flex items-center gap-1"><Icon name="checkmark" className="w-3.5 h-3.5" /> { __( 'Copied' ) }</span> : playlist.shortcode }
 						</code>
 					</div>
+					{ playlist.movable && <MoveToCloud id={ playlist.id } dirty={ dirty } onMoved={ onBack } /> }
 				</Card>
 
 				<Card className="p-6">
