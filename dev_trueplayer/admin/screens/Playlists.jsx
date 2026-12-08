@@ -80,8 +80,46 @@ function legacyCopy( text ) {
 	return ok;
 }
 
+/**
+ * A course made in the TruePlayer Cloud dashboard. This site holds a copy to
+ * show it; changes are made in the dashboard and collected from there.
+ */
+function CloudCourse( { playlist, onBack, onEditState } ) {
+	const { config = {}, cloud } = playlist;
+	const lessons = Object.fromEntries( ( config.lessons || [] ).map( ( l ) => [ l.ref, l ] ) );
+
+	useEffect( () => {
+		onEditState && onEditState( { title: playlist.title, dirty: false, onBack, onTitleChange: () => {} } );
+		return () => onEditState && onEditState( null );
+	}, [] );
+
+	return (
+		<Card className="p-6">
+			<h3 className="font-semibold text-ink !mb-2">{ playlist.title }</h3>
+			<p className="text-sm text-gray-500 mb-4">{ __( 'This course is made and edited in TruePlayer Cloud. Changes made there appear here within a minute.' ) }</p>
+			<ol className="space-y-2 mb-4">
+				{ orderOf( config ).map( ( key, i ) => (
+					<li key={ key } className="flex items-center gap-2 border border-line rounded-md p-2 bg-white text-sm">
+						<span className="text-xs text-gray-400 w-4 text-center">{ i + 1 }</span>
+						<span className="flex-1 truncate">{ lessons[ key ]?.title || cloud.titles?.[ key ] }</span>
+						<Badge tone="brand">{ lessons[ key ] ? ( 'file' === lessons[ key ].kind ? __( 'File' ) : __( 'Text' ) ) : __( 'Video' ) }</Badge>
+					</li>
+				) ) }
+			</ol>
+			<p className="text-sm mb-4"><code>{ playlist.shortcode }</code></p>
+			{ cloud.editUrl && (
+				<a className="text-sm font-medium" href={ cloud.editUrl } target="_blank" rel="noreferrer">{ __( 'Edit in Cloud' ) }</a>
+			) }
+		</Card>
+	);
+}
+
 // The playlist editor, reused by the combined Videos screen (Library).
-export function PlaylistEditor( { playlist, videos, onBack, onSaved, onEditState } ) {
+export function PlaylistEditor( props ) {
+	return props.playlist.cloud ? <CloudCourse { ...props } /> : <LocalPlaylistEditor { ...props } />;
+}
+
+function LocalPlaylistEditor( { playlist, videos, onBack, onSaved, onEditState } ) {
 	const [ title, setTitle ] = useState( playlist.title );
 	const [ config, setConfig ] = useState( { layout: 'sidebar', videos: [], autoplayNext: true, showTitles: true, ...( playlist.config || {} ) } );
 	const [ saving, setSaving ] = useState( false );
