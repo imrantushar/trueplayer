@@ -175,6 +175,13 @@ export default function Playlist( { data } ) {
 	const accent = resolveAccent( item.config );
 
 	const isCourse = 'course' === data.kind;
+	// A Cloud playlist or course keeps its list in a drawer that slides over the player.
+	const slide = !! data.kind;
+	const [ drawer, setDrawer ] = useState( false );
+	const choose = ( i ) => {
+		pick( i );
+		setDrawer( false );
+	};
 	// A course lists its lessons under their sections, in the author's order of sections.
 	const sectionGroups = [];
 	if ( isCourse ) {
@@ -196,7 +203,7 @@ export default function Playlist( { data } ) {
 		const isLesson = 'lesson' === it.type;
 		const itemKey = isAssignment ? `a${ it.assignmentId }` : isLesson ? it.ref : it.videoId;
 		return (
-			<button key={ itemKey } className={ `tp-pl-item ${ i === active ? 'is-active' : '' }` } onClick={ () => pick( i ) }>
+			<button key={ itemKey } className={ `tp-pl-item ${ i === active ? 'is-active' : '' }` } onClick={ () => choose( i ) }>
 				{ isLesson ? (
 					<span className="tp-pl-icon" aria-hidden="true">
 						{ 'file' === it.kind ? (
@@ -230,13 +237,26 @@ export default function Playlist( { data } ) {
 	};
 
 
+	const listNode = (
+				<div className="tp-pl-list">
+			{ isCourse ? sectionGroups.map( ( group ) => (
+				<div className="tp-pl-section" key={ group.id }>
+					{ group.title && <div className="tp-pl-section-title">{ group.title }</div> }
+					{ group.indexes.map( ( i ) => renderItem( items[ i ], i ) ) }
+				</div>
+			) ) : items.map( renderItem ) }
+		</div>
+	);
+
 	return (
 		<div
-			className={ `tp-pl tp-pl-${ data.layout }${ isCourse ? ' is-course' : '' }` }
+			className={ `tp-pl ${ slide ? 'tp-pl-slide' : `tp-pl-${ data.layout }` }${ isCourse ? ' is-course' : '' }` }
 			ref={ containerRef }
 			style={ accent ? { '--tp-accent': accent } : undefined }
 		>
-			{ isCourse ? (
+			{ slide ? (
+				data.title && <div className="tp-pl-title">{ data.title }</div>
+			) : isCourse ? (
 				<div className="tp-pl-head">
 					<span className="tp-pl-badge">{ __( 'Course' ) }</span>
 					{ data.title && <div className="tp-pl-title">{ data.title }</div> }
@@ -279,15 +299,38 @@ export default function Playlist( { data } ) {
 							<Facade config={ item.config } onPlay={ () => pick( active ) } />
 						) }
 					</div>
+					{ slide && (
+						<>
+							<button
+								type="button"
+								className={ `tp-pl-toggle${ drawer ? ' is-hidden' : '' }` }
+								tabIndex={ drawer ? -1 : 0 }
+								aria-expanded={ drawer }
+								onClick={ () => setDrawer( ( o ) => ! o ) }
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z" /></svg>
+								<span>{ isCourse ? __( 'Course content' ) : __( 'Playlist' ) }</span>
+							</button>
+							<aside className={ `tp-pl-drawer${ drawer ? ' is-open' : '' }` } aria-hidden={ ! drawer }>
+								<div className="tp-pl-drawer-head">
+									<div className="tp-pl-drawer-titles">
+										<span className="tp-pl-badge">{ isCourse ? __( 'Course' ) : __( 'Playlist' ) }</span>
+										{ data.title && <div className="tp-pl-drawer-title">{ data.title }</div> }
+										<div className="tp-pl-meta">
+											{ isCourse
+												? ( 1 === items.length ? __( '1 lesson' ) : __sprintf( '%d lessons', items.length ) )
+												: ( 1 === items.length ? __( '1 video' ) : __sprintf( '%d videos', items.length ) ) }
+											{ isCourse && ( data.sections || [] ).length > 0 && ' · ' + ( 1 === data.sections.length ? __( '1 section' ) : __sprintf( '%d sections', data.sections.length ) ) }
+										</div>
+									</div>
+									<button type="button" className="tp-pl-close" aria-label={ __( 'Close' ) } onClick={ () => setDrawer( false ) }>×</button>
+								</div>
+								{ listNode }
+							</aside>
+						</>
+					) }
 				</div>
-				<div className="tp-pl-list">
-					{ isCourse ? sectionGroups.map( ( group ) => (
-						<div className="tp-pl-section" key={ group.id }>
-							{ group.title && <div className="tp-pl-section-title">{ group.title }</div> }
-							{ group.indexes.map( ( i ) => renderItem( items[ i ], i ) ) }
-						</div>
-					) ) : items.map( renderItem ) }
-				</div>
+				{ ! slide && listNode }
 			</div>
 		</div>
 	);
