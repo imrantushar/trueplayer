@@ -130,6 +130,8 @@ export async function createCloudProvider( container, source, opts = {} ) {
 	const player = createPlayer( container, {
 		src: token.src,
 		token: token.token,
+		// TruePlayer draws the controls; the Cloud player's own bar would sit on top of them.
+		controls: false,
 		autoplay: !! behavior.autoplay,
 		muted: !! ( behavior.muted || ( behavior.autoplay && ! behavior.autoplaySound ) ),
 		onError: ( err ) => emitter.emit( 'error', { code: err.code, message: err.message } ),
