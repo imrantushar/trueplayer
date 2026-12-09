@@ -147,6 +147,11 @@ class Playlist {
 			'items'        => $items,
 		];
 
+		/**
+		 * Lets an addon add to what the player reads: a course sets its `kind` and sections.
+		 */
+		$data = (array) apply_filters( 'trueplayer/playlist/data', $data, $playlist_id, $cfg );
+
 		return sprintf(
 			'<div class="trueplayer-playlist" data-trueplayer-playlist><script type="application/json" class="trueplayer-playlist-config">%s</script></div>',
 			wp_json_encode( $data )
