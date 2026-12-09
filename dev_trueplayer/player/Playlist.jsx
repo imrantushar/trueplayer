@@ -174,13 +174,80 @@ export default function Playlist( { data } ) {
 
 	const accent = resolveAccent( item.config );
 
+	const isCourse = 'course' === data.kind;
+	// A course lists its lessons under their sections, in the author's order of sections.
+	const sectionGroups = [];
+	if ( isCourse ) {
+		const known = ( data.sections || [] ).map( ( sec ) => ( { id: sec.id, title: sec.title, indexes: [] } ) );
+		const loose = { id: '', title: known.length ? __( 'Other' ) : '', indexes: [] };
+		items.forEach( ( it, i ) => {
+			( known.find( ( g ) => g.id === it.section ) || loose ).indexes.push( i );
+		} );
+		if ( loose.indexes.length ) {
+			sectionGroups.push( loose );
+		}
+		known.forEach( ( g ) => g.indexes.length && sectionGroups.push( g ) );
+		// Unsectioned items lead when the course has sections only for some.
+		sectionGroups.sort( ( x, y ) => ( '' === x.id ? -1 : '' === y.id ? 1 : 0 ) );
+	}
+
+	const renderItem = ( it, i ) => {
+						const isAssignment = 'assignment' === it.type;
+		const isLesson = 'lesson' === it.type;
+		const itemKey = isAssignment ? `a${ it.assignmentId }` : isLesson ? it.ref : it.videoId;
+		return (
+			<button key={ itemKey } className={ `tp-pl-item ${ i === active ? 'is-active' : '' }` } onClick={ () => pick( i ) }>
+				{ isLesson ? (
+					<span className="tp-pl-icon" aria-hidden="true">
+						{ 'file' === it.kind ? (
+							<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" /></svg>
+						) : (
+							<svg viewBox="0 0 24 24"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z" /></svg>
+						) }
+					</span>
+				) : isAssignment ? (
+					<span className="tp-pl-icon tp-pl-icon--assignment" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5z" /><path d="M4 20.5A2.5 2.5 0 016.5 18H20" /></svg>
+					</span>
+				) : isGrid ? (
+					<span className="tp-pl-thumb" style={ it.poster ? { backgroundImage: `url("${ it.poster }")` } : undefined }>
+						{ ! it.poster && ( i + 1 ) }
+					</span>
+				) : (
+					<span className="tp-pl-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+					</span>
+				) }
+				{ data.showTitles && (
+					<span className="tp-pl-item-title">
+						{ it.title || ( isAssignment ? __( 'Assignment' ) : __sprintf( 'Video %d', i + 1 ) ) }
+					</span>
+				) }
+				{ isLesson && locked.includes( it.ref ) && <span className="tp-pl-locked" role="img" aria-label={ __( 'Locked' ) }>🔒</span> }
+				{ isLesson && done.includes( it.ref ) && ! locked.includes( it.ref ) && <span className="tp-pl-done" role="img" aria-label={ __( 'Completed' ) }>✓</span> }
+			</button>
+		);
+	};
+
+
 	return (
 		<div
-			className={ `tp-pl tp-pl-${ data.layout }` }
+			className={ `tp-pl tp-pl-${ data.layout }${ isCourse ? ' is-course' : '' }` }
 			ref={ containerRef }
 			style={ accent ? { '--tp-accent': accent } : undefined }
 		>
-			{ data.title && <div className="tp-pl-title">{ data.title }</div> }
+			{ isCourse ? (
+				<div className="tp-pl-head">
+					<span className="tp-pl-badge">{ __( 'Course' ) }</span>
+					{ data.title && <div className="tp-pl-title">{ data.title }</div> }
+					<div className="tp-pl-meta">
+						{ __sprintf( '%d lessons', items.length ) }
+						{ ( data.sections || [] ).length > 0 && ' · ' + __sprintf( '%d sections', data.sections.length ) }
+					</div>
+				</div>
+			) : (
+				data.title && <div className="tp-pl-title">{ data.title }</div>
+			) }
 			<div className="tp-pl-body">
 				<div className="tp-pl-main">
 					<div className="trueplayer-mount">
@@ -214,43 +281,12 @@ export default function Playlist( { data } ) {
 					</div>
 				</div>
 				<div className="tp-pl-list">
-					{ items.map( ( it, i ) => {
-						const isAssignment = 'assignment' === it.type;
-						const isLesson = 'lesson' === it.type;
-						const itemKey = isAssignment ? `a${ it.assignmentId }` : isLesson ? it.ref : it.videoId;
-						return (
-							<button key={ itemKey } className={ `tp-pl-item ${ i === active ? 'is-active' : '' }` } onClick={ () => pick( i ) }>
-								{ isLesson ? (
-									<span className="tp-pl-icon" aria-hidden="true">
-										{ 'file' === it.kind ? (
-											<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z" /></svg>
-										) : (
-											<svg viewBox="0 0 24 24"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z" /></svg>
-										) }
-									</span>
-								) : isAssignment ? (
-									<span className="tp-pl-icon tp-pl-icon--assignment" aria-hidden="true">
-										<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5z" /><path d="M4 20.5A2.5 2.5 0 016.5 18H20" /></svg>
-									</span>
-								) : isGrid ? (
-									<span className="tp-pl-thumb" style={ it.poster ? { backgroundImage: `url("${ it.poster }")` } : undefined }>
-										{ ! it.poster && ( i + 1 ) }
-									</span>
-								) : (
-									<span className="tp-pl-icon" aria-hidden="true">
-										<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-									</span>
-								) }
-								{ data.showTitles && (
-									<span className="tp-pl-item-title">
-										{ it.title || ( isAssignment ? __( 'Assignment' ) : __sprintf( 'Video %d', i + 1 ) ) }
-									</span>
-								) }
-								{ isLesson && locked.includes( it.ref ) && <span className="tp-pl-locked" role="img" aria-label={ __( 'Locked' ) }>🔒</span> }
-								{ isLesson && done.includes( it.ref ) && ! locked.includes( it.ref ) && <span className="tp-pl-done" role="img" aria-label={ __( 'Completed' ) }>✓</span> }
-							</button>
-						);
-					} ) }
+					{ isCourse ? sectionGroups.map( ( group ) => (
+						<div className="tp-pl-section" key={ group.id }>
+							{ group.title && <div className="tp-pl-section-title">{ group.title }</div> }
+							{ group.indexes.map( ( i ) => renderItem( items[ i ], i ) ) }
+						</div>
+					) ) : items.map( renderItem ) }
 				</div>
 			</div>
 		</div>

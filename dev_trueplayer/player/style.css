@@ -1752,6 +1752,50 @@
 	margin-bottom: 12px;
 	color: #111827;
 }
+/* A course: a header with a badge, and the lessons grouped under section titles. */
+.tp-pl.is-course .tp-pl-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin-bottom: 14px;
+}
+.tp-pl.is-course .tp-pl-head .tp-pl-title {
+	margin: 0;
+	font-size: 20px;
+}
+.tp-pl-badge {
+	display: inline-block;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: var(--tp-accent, #4f46e5);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.tp-pl-meta {
+	flex-basis: 100%;
+	font-size: 13px;
+	color: #6b7280;
+}
+.tp-pl.is-course .tp-pl-list {
+	gap: 14px;
+}
+.tp-pl-section {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.tp-pl-section-title {
+	padding: 4px 4px 2px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #6b7280;
+}
 /* Cap the stage the way the standalone embed does — but as a *max*, not a
    hard width. A fixed width overflows any content column narrower than the cap
    (a theme's column is commonly ~650px), which is what pushed the sidebar list
