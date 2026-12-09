@@ -583,9 +583,6 @@
 .w-3\.5 {
 		width: 0.875rem;
 }
-.w-32 {
-		width: 8rem;
-}
 .w-36 {
 		width: 9rem;
 }
@@ -768,9 +765,6 @@
 .list-none {
 		list-style-type: none;
 }
-.grid-cols-1 {
-		grid-template-columns: repeat(1, minmax(0, 1fr));
-}
 .grid-cols-2 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -914,9 +908,6 @@
 }
 .whitespace-nowrap {
 		white-space: nowrap;
-}
-.whitespace-pre-wrap {
-		white-space: pre-wrap;
 }
 .break-all {
 		word-break: break-all;
@@ -1466,6 +1457,10 @@
 .text-amber-600 {
 		--tw-text-opacity: 1;
 		color: rgb(217 119 6 / var(--tw-text-opacity, 1));
+}
+.text-amber-700 {
+		--tw-text-opacity: 1;
+		color: rgb(180 83 9 / var(--tw-text-opacity, 1));
 }
 .text-brand-500 {
 		--tw-text-opacity: 1;
@@ -2076,9 +2071,6 @@ body[class*="page_trueplayer"] #wpbody-content {
 		}
 		.xl\:w-\[400px\] {
 				width: 400px;
-		}
-		.xl\:grid-cols-2 {
-				grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.xl\:grid-cols-\[2fr_5fr_4fr\] {
 				grid-template-columns: 2fr 5fr 4fr;
