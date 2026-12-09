@@ -253,7 +253,8 @@ class VideosController extends WP_REST_Controller {
 	 * separately, not as players with a source — so they are excluded.
 	 */
 	private function player_query_args(): array {
-		return [
+		/** Filters which videos the library and pickers list. */
+		return (array) apply_filters( 'trueplayer/videos/query_args', [
 			'post_type'      => TRUEPLAYER_VIDEO_POST_TYPE,
 			'post_status'    => [ 'publish', 'draft' ],
 			'posts_per_page' => 500,
@@ -264,7 +265,7 @@ class VideosController extends WP_REST_Controller {
 				[ 'key' => \TruePlayer\Database\MetaManager::ENGINE_META, 'compare' => 'NOT EXISTS' ],
 				[ 'key' => \TruePlayer\Database\MetaManager::ENGINE_META, 'value' => 'h5p', 'compare' => '!=' ],
 			],
-		];
+		] );
 	}
 
 	/**

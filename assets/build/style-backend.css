@@ -316,6 +316,9 @@
 .\!mb-2\.5 {
 		margin-bottom: 0.625rem !important;
 }
+.\!mb-3 {
+		margin-bottom: 0.75rem !important;
+}
 .\!mb-4 {
 		margin-bottom: 1rem !important;
 }
@@ -771,6 +774,9 @@
 .grid-cols-4 {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.grid-cols-\[140px_1fr\] {
+		grid-template-columns: 140px 1fr;
+}
 .flex-col {
 		flex-direction: column;
 }
@@ -847,6 +853,9 @@
 }
 .gap-y-1 {
 		row-gap: 0.25rem;
+}
+.gap-y-2 {
+		row-gap: 0.5rem;
 }
 .gap-y-5 {
 		row-gap: 1.25rem;
@@ -1448,6 +1457,10 @@
 .text-amber-600 {
 		--tw-text-opacity: 1;
 		color: rgb(217 119 6 / var(--tw-text-opacity, 1));
+}
+.text-amber-700 {
+		--tw-text-opacity: 1;
+		color: rgb(180 83 9 / var(--tw-text-opacity, 1));
 }
 .text-brand-500 {
 		--tw-text-opacity: 1;

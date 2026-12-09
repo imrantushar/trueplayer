@@ -97,6 +97,7 @@ class GateController extends WP_REST_Controller {
 			] );
 		}
 
+		ProgressService::mark_opened( $video_id, $subject );
 		$state = ProgressService::state( $video_id, $subject );
 
 		// `view.started` is NOT emitted here. This endpoint runs on mount, before

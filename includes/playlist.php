@@ -89,6 +89,7 @@ class Playlist {
 		$config = Helper::enforce_pro_limits( $config );
 		$config = Shortcode::strip_answer_keys( $config );
 		return [
+			'type'    => 'video',
 			'videoId' => $video_id,
 			'title'   => get_the_title( $video_id ),
 			'poster'  => $config['source']['poster'] ?? '',
@@ -111,6 +112,26 @@ class Playlist {
 				$items[] = $payload;
 			}
 		}
+
+		/**
+		 * Lets an addon place its own items among the videos, in the order the
+		 * author gave them (see trueplayer-pro's text and file lessons).
+		 */
+		$items = (array) apply_filters( 'trueplayer/playlist/items', $items, $playlist_id, $cfg );
+
+		/**
+		 * Non-video items attached to this playlist, appended after every
+		 * video rather than interleaved with it: an item's own `position`
+		 * (e.g. trueplayer-pro's assignments addon) only orders it against
+		 * other items of its kind today, not against a video's place in
+		 * `videos` — those are different scales, so merging them by position
+		 * would not mean what it looks like it means. Each entry needs at
+		 * least `type` (not `'video'`) and `title`; everything else is
+		 * specific to that type and read by the frontend component that
+		 * renders it (see TruePlayer's AssignmentPanel for `type: 'assignment'`).
+		 */
+		$items = array_merge( $items, (array) apply_filters( 'trueplayer/playlist/extra_items', [], $playlist_id ) );
+
 		if ( empty( $items ) ) {
 			return '';
 		}
@@ -125,6 +146,11 @@ class Playlist {
 			'showTitles'   => ! isset( $cfg['showTitles'] ) || ! empty( $cfg['showTitles'] ),
 			'items'        => $items,
 		];
+
+		/**
+		 * Lets an addon add to what the player reads: a course sets its `kind` and sections.
+		 */
+		$data = (array) apply_filters( 'trueplayer/playlist/data', $data, $playlist_id, $cfg );
 
 		return sprintf(
 			'<div class="trueplayer-playlist" data-trueplayer-playlist><script type="application/json" class="trueplayer-playlist-config">%s</script></div>',

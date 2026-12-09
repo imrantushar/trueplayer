@@ -4,10 +4,11 @@ import { Card, CollapsibleCard, Button, Badge, Field, Input, Select, Textarea, T
 import { Icon } from '../components/icons';
 import { EndpointList } from '../components/EndpointList';
 import UpsellPanel from '../components/UpsellPanel';
-import { isPro, licenseStatus, licensePageUrl } from '../pro';
+import { isPro, licenseStatus, licensePageUrl, proFlag } from '../pro';
 import { hasLicenseApi } from '../license';
 import LicensePanel from './settings/LicensePanel';
 import AddonsPanel from './settings/AddonsPanel';
+import CloudPanel from './settings/CloudPanel';
 import MediaPicker from '../components/MediaPicker';
 import { templatesFor, applyTemplateToBlob, ASPECT_RATIOS } from '../data/preset-templates';
 import { __, __sprintf } from '@Utils/translation';
@@ -452,6 +453,8 @@ const NAV_GROUPS = [
 			{ key: 'integrations', label: __( 'Integrations' ), icon: 'plug' },
 			{ key: 'webhooks', label: __( 'Global webhooks' ), icon: 'webhook' },
 			{ key: 'logs', label: __( 'Webhook logs' ), icon: 'clock' },
+			// Only listed when the Pro Cloud addon is on (see navGroups()).
+			{ key: 'cloud', label: __( 'TruePlayer Cloud' ), icon: 'cloud', needs: 'cloud' },
 		]
 	},
 	{
@@ -717,7 +720,7 @@ export default function Settings({ tab = 'general', onTabChange, onEditState }) 
 						<div key={group.label} className={gi > 0 ? 'mt-1' : ''}>
 							<div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{group.label}</div>
 							<div className='flex flex-col gap-2'>
-								{group.items.map((t) => (
+								{group.items.filter((t) => !t.needs || proFlag(t.needs)).map((t) => (
 									<button
 										key={t.key}
 										onClick={() => setTab(t.key)}
@@ -1415,6 +1418,8 @@ export default function Settings({ tab = 'general', onTabChange, onEditState }) 
 					)}
 
 					{tab === 'addons' && <AddonsPanel />}
+
+					{tab === 'cloud' && proFlag('cloud') && <CloudPanel />}
 
 					{ /* With Pro active and a store product configured, the SDK's REST
 					     routes are reachable and this tab is the real activation

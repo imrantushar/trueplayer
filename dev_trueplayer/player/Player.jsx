@@ -291,7 +291,10 @@ export default function Player( { videoId, config, title = '', preview = false, 
 					autoplay: autoplayOn,
 					autoplaySound: apMode === 'sound',
 				};
-				provider = await createProvider( containerRef.current, source, { behavior: providerBehavior, appearance, autoStart } );
+				// videoId: only the cloud provider reads it (to mint its playback
+				// token through TruePlayer's own gate); every other provider
+				// ignores the extra field.
+				provider = await createProvider( containerRef.current, source, { behavior: providerBehavior, appearance, autoStart, videoId } );
 			} catch ( e ) {
 				// Surface the real cause — a blocked/neutered YouTube IFrame API,
 				// a failed lazy provider chunk and a bad source URL all look
@@ -1100,6 +1103,16 @@ export default function Player( { videoId, config, title = '', preview = false, 
 		passedCheckpoints.current = new Set();
 		if ( coverageRef.current ) {
 			coverageRef.current.newSession();
+			coverageRef.current.reset();
+		}
+		seek( 0 );
+		providerRef.current.play();
+	};
+	// The server would not mark the quiz because too little had been watched.
+	const onQuizBack = () => {
+		setActiveQuiz( null );
+		if ( coverageRef.current ) {
+			coverageRef.current.reset();
 		}
 		seek( 0 );
 		providerRef.current.play();
@@ -1348,6 +1361,8 @@ export default function Player( { videoId, config, title = '', preview = false, 
 					onPass={ onQuizPass }
 					onFail={ onQuizFail }
 					onLocked={ onQuizLocked }
+					onBack={ onQuizBack }
+					beforeSubmit={ () => coverageRef.current && coverageRef.current.flush( false, false ) }
 				/>
 			) }
 
